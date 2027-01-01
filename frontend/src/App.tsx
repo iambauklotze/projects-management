@@ -1,0 +1,28 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth/AuthContext'
+import { AppShell } from './components/layout/AppShell'
+import { DashboardPage } from './pages/DashboardPage'
+import { LoginPage } from './pages/LoginPage'
+import { ProjectPage } from './pages/ProjectPage'
+
+function Protected() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return <div className="grid min-h-screen place-items-center text-[var(--color-muted)]">Carregando…</div>
+  }
+  if (!user) return <Navigate to="/login" replace />
+  return <AppShell />
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<Protected />}>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/projects/:projectId" element={<ProjectPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

@@ -12,7 +12,6 @@ import { CSS } from '@dnd-kit/utilities'
 import type { BoardColumn, Task } from '../../api/types'
 import { priorityLabel } from '../../lib/labels'
 import { Badge } from '../ui/Badge'
-import { Card } from '../ui/Card'
 
 const priorityTone = {
   low: 'neutral',
@@ -31,7 +30,7 @@ function TaskCard({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }
     <button
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] p-3 text-left transition ${
+      className={`w-full rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] p-2.5 text-left transition duration-150 ${
         isDragging ? 'opacity-60' : 'hover:border-[var(--color-accent)]'
       }`}
       onClick={() => onOpen(task)}
@@ -68,8 +67,8 @@ function Column({
   const overWip = Boolean(column.wip_limit && tasks.length > column.wip_limit)
 
   return (
-    <Card
-      className={`flex min-h-[28rem] w-[18.5rem] shrink-0 flex-col p-3 ${isOver ? 'ring-2 ring-[var(--color-accent)]' : ''}`}
+    <div
+      className={`flex min-h-[28rem] w-[15.5rem] shrink-0 flex-col rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper)] p-2 ${isOver ? 'ring-1 ring-[var(--color-accent)]' : ''}`}
     >
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
         <h3 className="font-medium">{column.name}</h3>
@@ -85,7 +84,7 @@ function Column({
           ))}
         </SortableContext>
       </div>
-    </Card>
+    </div>
   )
 }
 

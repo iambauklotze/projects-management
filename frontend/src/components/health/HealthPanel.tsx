@@ -11,7 +11,7 @@ export function HealthPanel({ health }: { health: ProjectHealth }) {
     <div className="space-y-4">
       <Card className="p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-semibold">Saúde do projeto</h2>
+          <h2 className="heading text-lg font-semibold">Saúde do projeto</h2>
           <Badge tone={healthTone(health.status)}>{healthLabel[health.status]}</Badge>
           <span className="cursor-help text-sm text-[var(--color-muted)] underline decoration-dotted" title={health.rule}>
             Como a saúde é calculada

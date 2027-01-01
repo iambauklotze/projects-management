@@ -187,7 +187,7 @@ function ListRow({
         {...attributes}
         {...listeners}
       >
-        ::
+        ⋮⋮
       </button>
       <button className="text-left text-sm font-medium" onClick={onOpen}>
         {task.title}

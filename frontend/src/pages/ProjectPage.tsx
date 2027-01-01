@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Cycle, HistoryEntry, Metrics, Milestone, Objective, Paginated, Project, ProjectHealth, ProjectView, Retrospective, Risk, Task } from '../api/types'
@@ -8,6 +8,8 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
+import { PageSkeleton } from '../components/ui/Skeleton'
+import { useToast } from '../components/ui/useToast'
 import { RetroPanel } from '../components/retro/RetroPanel'
 import { RiskBoard } from '../components/risks/RiskBoard'
 import { HealthPanel } from '../components/health/HealthPanel'
@@ -41,6 +43,9 @@ export function ProjectPage() {
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
   const [view, setView] = useState<ProjectView>(() => (id ? readProjectView(id) : 'board'))
+  const [loading, setLoading] = useState(true)
+  const titleRef = useRef<HTMLInputElement>(null)
+  const toast = useToast()
 
   const load = useCallback(async () => {
     if (!id) return
@@ -68,6 +73,7 @@ export function ProjectPage() {
     setCycles(cycleData.results)
     setRetros(retroData.results)
     setFacts(factData)
+    setLoading(false)
   }, [id])
 
   useEffect(() => {
@@ -88,10 +94,53 @@ export function ProjectPage() {
 
   const selected = tasks.find((task) => task.id === selectedId) ?? null
 
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement
+      if (event.key.toLowerCase() === 'c' && !event.metaKey && !event.ctrlKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+        event.preventDefault()
+        titleRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   async function createTask(event: FormEvent) {
     event.preventDefault()
     if (!project || !title.trim()) return
     const todo = project.columns.find((column) => column.slug === 'todo') ?? project.columns[0]
+    const optimistic: Task = {
+      id: -Date.now(),
+      project: project.id,
+      column: todo.id,
+      title: title.trim(),
+      description: '',
+      priority: 'medium',
+      owner: project.owner,
+      owner_detail: { id: project.owner, username: '', first_name: '' },
+      start_date: null,
+      due_date: null,
+      position: 0,
+      rank: 0,
+      cycle: cycleFilter ? Number(cycleFilter) : null,
+      milestone: null,
+      milestone_title: null,
+      started_at: null,
+      completed_at: null,
+      blocked_by_ids: [],
+      is_blocked: false,
+      has_schedule_conflict: false,
+      project_name: project.name,
+      project_category: project.category,
+      column_name: todo.name,
+      checklist_items: [],
+      checklist_progress: { done: 0, total: 0 },
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }
+    setTasks((current) => [...current, optimistic])
+    setTitle('')
     setError('')
     try {
       await api('/api/tasks/', {
@@ -99,25 +148,42 @@ export function ProjectPage() {
         body: JSON.stringify({
           project: project.id,
           column: todo.id,
-          title: title.trim(),
+          title: optimistic.title,
           owner: project.owner,
+          cycle: optimistic.cycle,
         }),
       })
-      setTitle('')
       await load()
     } catch {
+      setTasks((current) => current.filter((task) => task.id !== optimistic.id))
       setError('Não foi possível criar a tarefa.')
     }
   }
 
   async function patchTask(taskId: number, data: Record<string, unknown>) {
     setError('')
+    setTasks((current) => current.map((task) => (task.id === taskId ? { ...task, ...data } as Task : task)))
     try {
       await api(`/api/tasks/${taskId}/`, { method: 'PATCH', body: JSON.stringify(data) })
       await load()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível atualizar a tarefa.')
+      await load()
     }
+  }
+
+  async function deleteTask(task: Task) {
+    setSelectedId(null)
+    setTasks((current) => current.filter((item) => item.id !== task.id))
+    let undone = false
+    toast.push('Tarefa excluída', () => {
+      undone = true
+      setTasks((current) => [...current, task])
+    })
+    window.setTimeout(() => {
+      if (undone) return
+      void api(`/api/tasks/${task.id}/`, { method: 'DELETE' }).then(() => load())
+    }, 5000)
   }
 
   async function reorderTasks(orderedIds: number[]) {
@@ -136,6 +202,7 @@ export function ProjectPage() {
 
   async function moveTask(taskId: number, columnId: number, position: number) {
     setError('')
+    setTasks((current) => current.map((task) => (task.id === taskId ? { ...task, column: columnId, position } : task)))
     try {
       await api(`/api/tasks/${taskId}/move/`, {
         method: 'POST',
@@ -144,33 +211,32 @@ export function ProjectPage() {
       await load()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível mover a tarefa.')
+      await load()
     }
   }
 
-  if (!project) {
-    return <p className="text-[var(--color-muted)]">{error || 'Carregando projeto…'}</p>
+  if (loading || !project) {
+    return error ? <p className="text-[13px] text-[var(--color-rose)]">{error}</p> : <PageSkeleton />
   }
 
   return (
-    <div className="animate-rise space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <Link to="/" className="text-sm text-[var(--color-accent)]">
-            ← Projetos
-          </Link>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl font-semibold tracking-tight">{project.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="heading text-2xl font-semibold">{project.name}</h1>
             <Badge tone="accent">{categoryLabel[project.category]}</Badge>
             <Badge>{statusLabel[project.status]}</Badge>
-            <Badge tone={live ? 'accent' : 'neutral'}>{live ? 'Ao vivo' : 'Conectando…'}</Badge>
+            <Badge tone={live ? 'success' : 'neutral'}>{live ? 'Ao vivo' : 'Conectando…'}</Badge>
           </div>
-          <p className="mt-2 max-w-2xl text-[var(--color-muted)]">{project.description || 'Sem descrição.'}</p>
+          <p className="mt-1 max-w-2xl text-[13px] text-[var(--color-muted)]">{project.description || 'Sem descrição.'}</p>
         </div>
         <form className="flex w-full max-w-md gap-2" onSubmit={(event) => void createTask(event)}>
           <Input
+            ref={titleRef}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Nova tarefa"
+            placeholder="Nova tarefa  ·  C"
             aria-label="Nova tarefa"
           />
           <Button type="submit">Adicionar</Button>
@@ -194,7 +260,7 @@ export function ProjectPage() {
           <label className="text-sm font-medium" htmlFor="cycle-filter">Ciclo</label>
           <select
             id="cycle-filter"
-            className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-2 text-sm"
+            className="h-8 rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] px-2 text-[13px]"
             value={cycleFilter}
             onChange={(event) => setCycleFilter(event.target.value)}
           >
@@ -354,6 +420,7 @@ export function ProjectPage() {
           onChanged={async () => {
             await load()
           }}
+          onDelete={() => deleteTask(selected)}
         />
       ) : null}
     </div>
@@ -363,8 +430,8 @@ export function ProjectPage() {
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <Card className="p-4">
-      <p className="text-xs uppercase tracking-wide text-[var(--color-muted)]">{label}</p>
-      <p className="mt-1 text-xl font-semibold">{value}</p>
+      <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{label}</p>
+      <p className="tabular mt-1 text-lg font-medium">{value}</p>
     </Card>
   )
 }

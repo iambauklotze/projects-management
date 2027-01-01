@@ -56,7 +56,7 @@ export function RiskBoard({
                 const cell = risks.filter((risk) => risk.likelihood === likelihood && risk.impact === impact && risk.status !== 'closed')
                 const hot = likelihood === 'high' && impact === 'high'
                 return (
-                  <div key={impact} className={`min-h-16 rounded-lg p-2 ${hot ? 'bg-rose-100 dark:bg-rose-950' : 'bg-[var(--color-paper)]'}`}>
+                  <div key={impact} className={`min-h-16 rounded-[var(--radius-sm)] p-2 ${hot ? 'bg-[var(--color-rose-soft)]' : 'bg-[var(--color-paper)]'}`}>
                     {cell.map((risk) => (
                       <div key={risk.id} className="truncate">
                         {risk.title}

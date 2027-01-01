@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Category, HealthSummary, Milestone, Paginated, Project, Task } from '../api/types'
+import type { Category, HealthSummary, Paginated, Project } from '../api/types'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
+import { EmptyState } from '../components/ui/EmptyState'
 import { Input, Label, Select, Textarea } from '../components/ui/Input'
-import { CalendarView } from '../components/views/CalendarView'
+import { PageSkeleton } from '../components/ui/Skeleton'
 import { useProjectsSocket } from '../hooks/useProjectsSocket'
 import { healthLabel, healthTone } from '../lib/health'
 import { categoryLabel, statusLabel } from '../lib/labels'
@@ -18,19 +18,12 @@ const filters: Array<{ id: 'all' | Category; label: string }> = [
   { id: 'personal', label: 'Pessoais' },
 ]
 
-const categoryTone = {
-  academic: 'indigo',
-  professional: 'accent',
-  personal: 'amber',
-} as const
-
 export function DashboardPage() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [milestones, setMilestones] = useState<Milestone[]>([])
+  const [params, setParams] = useSearchParams()
+  const [projects, setProjects] = useState<Project[] | null>(null)
   const [health, setHealth] = useState<HealthSummary[]>([])
   const [filter, setFilter] = useState<'all' | Category>('all')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(params.get('novo') === '1')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState<Category>('professional')
@@ -38,15 +31,11 @@ export function DashboardPage() {
 
   const load = useCallback(async (category: 'all' | Category = filter) => {
     const query = category === 'all' ? '' : `?category=${category}`
-    const [projectData, taskData, milestoneData, healthData] = await Promise.all([
+    const [projectData, healthData] = await Promise.all([
       api<Paginated<Project>>(`/api/projects/${query}`),
-      api<Paginated<Task>>('/api/tasks/?page_size=300'),
-      api<Paginated<Milestone>>('/api/milestones/?page_size=200'),
       api<HealthSummary[]>('/api/projects/health-summary/'),
     ])
     setProjects(projectData.results)
-    setTasks(taskData.results)
-    setMilestones(milestoneData.results)
     setHealth(healthData)
   }, [filter])
 
@@ -54,14 +43,18 @@ export function DashboardPage() {
     void load(filter).catch(() => setError('Não foi possível carregar os projetos.'))
   }, [filter, load])
 
+  useEffect(() => {
+    if (params.get('novo') === '1') setOpen(true)
+  }, [params])
+
   useProjectsSocket(
-    projects.map((project) => project.id),
+    (projects ?? []).map((project) => project.id),
     () => {
       void load()
     },
   )
 
-  const empty = useMemo(() => projects.length === 0, [projects])
+  const healthById = useMemo(() => new Map(health.map((item) => [item.id, item])), [health])
 
   async function createProject(event: FormEvent) {
     event.preventDefault()
@@ -74,153 +67,103 @@ export function DashboardPage() {
       setName('')
       setDescription('')
       setOpen(false)
+      setParams({})
       await load()
     } catch {
       setError('Não foi possível criar o projeto.')
     }
   }
 
+  if (!projects) return <PageSkeleton />
+
   return (
-    <div className="animate-rise space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Seus projetos</h1>
-          <p className="mt-1 text-[var(--color-muted)]">
-            Progresso calculado a partir das tarefas concluídas, sem relatório manual.
-          </p>
+          <h1 className="heading text-2xl font-semibold">Projetos</h1>
+          <p className="mt-1 text-[13px] text-[var(--color-muted)]">Progresso calculado a partir das tarefas concluídas.</p>
         </div>
         <Button onClick={() => setOpen((value) => !value)}>{open ? 'Cancelar' : 'Novo projeto'}</Button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1">
         {filters.map((item) => (
-          <Button
+          <button
             key={item.id}
-            variant={filter === item.id ? 'primary' : 'secondary'}
+            className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-[13px] ${
+              filter === item.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-ink)]' : 'text-[var(--color-muted)] hover:bg-[var(--color-paper)]'
+            }`}
             onClick={() => setFilter(item.id)}
           >
             {item.label}
-          </Button>
+          </button>
         ))}
       </div>
 
       {open ? (
-        <Card className="p-5">
-          <form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => void createProject(event)}>
-            <div className="md:col-span-2">
-              <Label htmlFor="name">Nome</Label>
-              <Input id="name" value={name} onChange={(event) => setName(event.target.value)} required />
-            </div>
-            <div className="md:col-span-2">
-              <Label htmlFor="description">Descrição</Label>
-              <Textarea
-                id="description"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="category">Categoria</Label>
-              <Select
-                id="category"
-                value={category}
-                onChange={(event) => setCategory(event.target.value as Category)}
-              >
-                <option value="academic">Acadêmico</option>
-                <option value="professional">Profissional</option>
-                <option value="personal">Pessoal</option>
-              </Select>
-            </div>
-            <div className="flex items-end">
-              <Button type="submit">Criar projeto</Button>
-            </div>
-          </form>
-        </Card>
+        <form className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] p-4 md:grid-cols-2" onSubmit={(event) => void createProject(event)}>
+          <div className="md:col-span-2">
+            <Label htmlFor="name">Nome</Label>
+            <Input id="name" value={name} onChange={(event) => setName(event.target.value)} required />
+          </div>
+          <div className="md:col-span-2">
+            <Label htmlFor="description">Descrição</Label>
+            <Textarea id="description" value={description} onChange={(event) => setDescription(event.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="category">Categoria</Label>
+            <Select id="category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>
+              <option value="academic">Acadêmico</option>
+              <option value="professional">Profissional</option>
+              <option value="personal">Pessoal</option>
+            </Select>
+          </div>
+          <div className="flex items-end">
+            <Button type="submit">Criar projeto</Button>
+          </div>
+        </form>
       ) : null}
 
-      {error ? <p className="text-sm text-[var(--color-rose)]">{error}</p> : null}
+      {error ? <p className="text-[13px] text-[var(--color-rose)]">{error}</p> : null}
 
-      {empty ? (
-        <Card className="p-10 text-center text-[var(--color-muted)]">
-          Nenhum projeto neste filtro. Crie o primeiro para abrir o quadro.
-        </Card>
+      {projects.length === 0 ? (
+        <EmptyState
+          title="Nenhum projeto neste filtro"
+          hint="Crie o primeiro projeto. O quadro e as métricas nascem das tarefas."
+          action={<Button onClick={() => setOpen(true)}>Novo projeto</Button>}
+        />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {projects.map((project) => (
-            <Link key={project.id} to={`/projects/${project.id}`} className="block">
-              <Card className="h-full p-5 transition duration-200 hover:-translate-y-0.5">
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-lg font-semibold">{project.name}</h2>
-                  <Badge tone={categoryTone[project.category]}>{categoryLabel[project.category]}</Badge>
+        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper-raised)]">
+          <div className="hidden grid-cols-[1fr_8rem_7rem_8rem_7rem] gap-3 border-b border-[var(--color-line)] px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-[var(--color-muted)] md:grid">
+            <span>Projeto</span>
+            <span>Categoria</span>
+            <span>Status</span>
+            <span>Progresso</span>
+            <span>Saúde</span>
+          </div>
+          {projects.map((project) => {
+            const item = healthById.get(project.id)
+            return (
+              <Link
+                key={project.id}
+                to={`/projects/${project.id}`}
+                className="grid gap-2 border-b border-[var(--color-line)] px-3 py-2.5 last:border-0 hover:bg-[var(--color-paper)] md:grid-cols-[1fr_8rem_7rem_8rem_7rem] md:items-center"
+              >
+                <div>
+                  <p className="text-[13px] font-medium">{project.name}</p>
+                  <p className="truncate text-[12px] text-[var(--color-muted)]">{project.description || 'Sem descrição'}</p>
                 </div>
-                <p className="mt-2 line-clamp-2 text-sm text-[var(--color-muted)]">
-                  {project.description || 'Sem descrição.'}
-                </p>
-                <div className="mt-5">
-                  <div className="mb-1 flex justify-between text-xs text-[var(--color-muted)]">
-                    <span>{statusLabel[project.status]}</span>
-                    <span>
-                      {project.task_counts.completed}/{project.task_counts.total} · {project.progress_percent}%
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[var(--color-line)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--color-accent)] transition-all duration-500"
-                      style={{ width: `${project.progress_percent}%` }}
-                    />
-                  </div>
-                </div>
-              </Card>
-            </Link>
-          ))}
+                <span className="text-[12px] text-[var(--color-muted)]">{categoryLabel[project.category]}</span>
+                <span className="text-[12px]">{statusLabel[project.status]}</span>
+                <span className="tabular text-[12px]">
+                  {project.task_counts.completed}/{project.task_counts.total} · {project.progress_percent}%
+                </span>
+                {item ? <Badge tone={healthTone(item.status)}>{healthLabel[item.status]}</Badge> : <span />}
+              </Link>
+            )
+          })}
         </div>
       )}
-
-      {health.length ? (
-        <section className="space-y-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold">Saúde dos projetos</h2>
-            <span className="cursor-help text-sm text-[var(--color-muted)] underline decoration-dotted" title={health[0].rule}>
-              Como é calculada
-            </span>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {health.map((item) => (
-              <Link key={item.id} to={`/projects/${item.id}`}>
-                <Card className="p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-medium">{item.name}</p>
-                    <Badge tone={healthTone(item.status)}>{healthLabel[item.status]}</Badge>
-                  </div>
-                  <p className="mt-2 text-sm text-[var(--color-muted)]">
-                    {item.progress_percent}% · {item.reasons[0] || 'Sem sinais de risco'}
-                  </p>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-xl font-semibold">Calendário de prazos</h2>
-          <p className="text-sm text-[var(--color-muted)]">
-            Tarefas e marcos de todos os seus projetos. Arraste uma tarefa para mudar o prazo.
-          </p>
-        </div>
-        <CalendarView
-          tasks={tasks}
-          milestones={milestones}
-          onMoveDue={async (taskId, due) => {
-            await api(`/api/tasks/${taskId}/`, {
-              method: 'PATCH',
-              body: JSON.stringify({ due_date: due }),
-            })
-            await load()
-          }}
-        />
-      </section>
     </div>
   )
 }

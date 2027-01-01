@@ -15,9 +15,9 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 
 const categoryClass: Record<Category, string> = {
-  academic: 'bg-indigo-100 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100',
-  professional: 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]',
-  personal: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100',
+  academic: 'bg-[var(--color-accent-soft)] text-[var(--color-academic)]',
+  professional: 'bg-[var(--color-accent-soft)] text-[var(--color-professional)]',
+  personal: 'bg-[var(--color-amber-soft)] text-[var(--color-personal)]',
 }
 
 export function CalendarView({
@@ -107,8 +107,8 @@ export function CalendarView({
               <div className="mb-1 text-xs text-[var(--color-muted)]">{parseIso(day).getDate()}</div>
               <div className="space-y-1">
                 {dayMarks.map((item) => (
-                  <div key={`m-${item.id}`} className="truncate rounded-md bg-amber-100 px-1 text-[10px] text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-                    ◆ {item.title}
+                  <div key={`m-${item.id}`} className="truncate rounded-[4px] bg-[var(--color-amber-soft)] px-1 text-[10px] text-[var(--color-amber)]">
+                    {item.title}
                   </div>
                 ))}
                 {dayTasks.map((task) => (

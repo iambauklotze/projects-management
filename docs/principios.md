@@ -22,7 +22,7 @@ Este documento registra o que o Nexo escolhe manter, o que evita e por quê. A f
 
 **Definição de pronto.** O checklist da tarefa torna o “feito” verificável.
 
-**Riscos e retrospectivas.** O modelo já guarda riscos e lições aprendidas por projeto ou ciclo, para o aprendizado não se perder.
+**Riscos e retrospectivas.** O risco tem exposição calculada e entra na saúde quando a revisão atrasa ou o impacto é alto. Ciclos curtos são opcionais. A retrospectiva parte dos fatos do período, não só da memória.
 
 **Rastro de auditoria.** Mudanças relevantes ficam no histórico, consultável e somente leitura na API.
 
@@ -52,6 +52,6 @@ Este documento registra o que o Nexo escolhe manter, o que evita e por quê. A f
 - `BoardColumn` guarda o fluxo e o limite de WIP.
 - `Task` tem um único `owner`, prioridade, dependências, checklist e timestamps de fluxo.
 - `Objective` pode ser pessoal ou ligar vários projetos. `KeyResult` guarda valor, unidade, confiança e modo de progresso.
-- `Milestone`, `Cycle`, `Risk` e `Retrospective` já existem para crescer sem reescrever a base.
+- `Risk` calcula exposição. `Cycle` é opcional e mede concluído versus planejado. `Retrospective` guarda fatos e ações que podem virar tarefas.
 - `ProjectMembership` começa só com o dono e já permite papéis depois.
 - O histórico (`django-simple-history`) alimenta a linha do tempo do projeto.

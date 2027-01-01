@@ -373,6 +373,13 @@ class Risk(TimeStampedModel):
         OPEN = "open", "Aberto"
         MITIGATING = "mitigating", "Em mitigação"
         CLOSED = "closed", "Encerrado"
+        MATERIALIZED = "materialized", "Materializado"
+
+    class Strategy(models.TextChoices):
+        AVOID = "avoid", "Evitar"
+        MITIGATE = "mitigate", "Mitigar"
+        TRANSFER = "transfer", "Transferir"
+        ACCEPT = "accept", "Aceitar"
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="risks")
     title = models.CharField("título", max_length=200)
@@ -384,6 +391,13 @@ class Risk(TimeStampedModel):
         "impacto", max_length=20, choices=Level.choices, default=Level.MEDIUM
     )
     mitigation = models.TextField("mitigação", blank=True)
+    strategy = models.CharField(
+        "estratégia", max_length=20, choices=Strategy.choices, default=Strategy.MITIGATE
+    )
+    review_date = models.DateField("revisar em", null=True, blank=True)
+    mitigation_tasks = models.ManyToManyField(
+        "Task", blank=True, related_name="mitigated_risks", verbose_name="tarefas de mitigação"
+    )
     status = models.CharField(
         "status", max_length=20, choices=Status.choices, default=Status.OPEN
     )
@@ -394,6 +408,12 @@ class Risk(TimeStampedModel):
         verbose_name="responsável",
     )
     history = HistoricalRecords()
+
+    LEVEL_SCORE = {"low": 1, "medium": 3, "high": 5}
+
+    @property
+    def exposure(self) -> int:
+        return self.LEVEL_SCORE.get(self.likelihood, 3) * self.LEVEL_SCORE.get(self.impact, 3)
 
     class Meta:
         ordering = ["-updated_at"]
@@ -418,8 +438,9 @@ class Retrospective(TimeStampedModel):
         related_name="retrospectives",
     )
     went_well = models.TextField("o que funcionou", blank=True)
-    to_improve = models.TextField("o que melhorar", blank=True)
-    actions = models.TextField("ações", blank=True)
+    to_improve = models.TextField("o que não funcionou", blank=True)
+    actions = models.TextField("o que vamos mudar", blank=True)
+    evidence = models.JSONField("fatos do período", default=dict, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -434,6 +455,29 @@ class Retrospective(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"Retrospectiva de {self.project}"
+
+
+class RetroAction(TimeStampedModel):
+    retrospective = models.ForeignKey(
+        Retrospective, on_delete=models.CASCADE, related_name="action_items"
+    )
+    title = models.CharField("título", max_length=240)
+    task = models.ForeignKey(
+        "Task",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="retro_actions",
+    )
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "ação da retrospectiva"
+        verbose_name_plural = "ações da retrospectiva"
+
+    def __str__(self) -> str:
+        return self.title
 
 
 DEFAULT_COLUMNS = (

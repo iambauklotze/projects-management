@@ -18,6 +18,7 @@ class TaskFilter(django_filters.FilterSet):
     priority = django_filters.CharFilter(field_name="priority")
     owner = django_filters.NumberFilter(field_name="owner_id")
     milestone = django_filters.NumberFilter(field_name="milestone_id")
+    cycle = django_filters.NumberFilter(field_name="cycle_id")
     due_after = django_filters.DateFilter(field_name="due_date", lookup_expr="gte")
     due_before = django_filters.DateFilter(field_name="due_date", lookup_expr="lte")
     start_after = django_filters.DateFilter(field_name="start_date", lookup_expr="gte")

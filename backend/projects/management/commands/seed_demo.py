@@ -11,7 +11,18 @@ from django.utils import timezone
 
 from datetime import timedelta
 
-from projects.models import ChecklistItem, KeyResult, Milestone, Objective, Project, Task
+from projects.models import (
+    ChecklistItem,
+    Cycle,
+    KeyResult,
+    Milestone,
+    Objective,
+    Project,
+    RetroAction,
+    Retrospective,
+    Risk,
+    Task,
+)
 
 DEMO_USERNAME = "teste"
 DEMO_PASSWORD = "teste-nexo-123"
@@ -235,6 +246,83 @@ class Command(BaseCommand):
         project.save(update_fields=["objective", "updated_at"])
         academic.objective = objective
         academic.save(update_fields=["objective", "updated_at"])
+
+        project.uses_cycles = True
+        project.save(update_fields=["uses_cycles", "updated_at"])
+        finished, _ = Cycle.objects.get_or_create(
+            project=project,
+            name="Ciclo encerrado",
+            defaults={
+                "goal": "Organizar o quadro",
+                "starts_on": today - timedelta(days=21),
+                "ends_on": today - timedelta(days=8),
+                "status": Cycle.Status.CLOSED,
+            },
+        )
+        finished.status = Cycle.Status.CLOSED
+        finished.save(update_fields=["status", "updated_at"])
+        active, _ = Cycle.objects.get_or_create(
+            project=project,
+            name="Ciclo atual",
+            defaults={
+                "goal": "Fechar a próxima entrega",
+                "starts_on": today - timedelta(days=2),
+                "ends_on": today + timedelta(days=11),
+                "status": Cycle.Status.ACTIVE,
+            },
+        )
+        Task.objects.filter(project=project, title="Ler o README e os princípios").update(cycle=finished)
+        Task.objects.filter(project=project, title="Montar o quadro do projeto real").update(cycle=active)
+        Task.objects.filter(project=project, title="Anotar a próxima entrega").update(cycle=active)
+
+        risk_high, _ = Risk.objects.get_or_create(
+            project=project,
+            title="Revisão do orientador atrasar",
+            defaults={
+                "owner": user,
+                "likelihood": Risk.Level.HIGH,
+                "impact": Risk.Level.HIGH,
+                "strategy": Risk.Strategy.MITIGATE,
+                "status": Risk.Status.MITIGATING,
+                "review_date": today - timedelta(days=1),
+                "mitigation": "Enviar rascunho com uma semana de folga.",
+            },
+        )
+        risk_high.likelihood = Risk.Level.HIGH
+        risk_high.impact = Risk.Level.HIGH
+        risk_high.review_date = today - timedelta(days=1)
+        risk_high.save()
+        Risk.objects.get_or_create(
+            project=project,
+            title="Fonte bibliográfica indisponível",
+            defaults={
+                "owner": user,
+                "likelihood": Risk.Level.MEDIUM,
+                "impact": Risk.Level.LOW,
+                "strategy": Risk.Strategy.ACCEPT,
+                "status": Risk.Status.OPEN,
+                "review_date": today + timedelta(days=10),
+            },
+        )
+
+        retro, retro_created = Retrospective.objects.get_or_create(
+            project=project,
+            cycle=finished,
+            defaults={
+                "went_well": "O quadro deixou o fluxo visível.",
+                "to_improve": "A revisão começou tarde.",
+                "actions": "Reservar um bloco fixo de revisão.",
+                "created_by": user,
+                "evidence": {
+                    "completed_tasks": 1,
+                    "unfinished_tasks": 0,
+                    "blocked_tasks": 0,
+                    "materialized_risks": 0,
+                },
+            },
+        )
+        if retro_created:
+            RetroAction.objects.create(retrospective=retro, title="Reservar bloco fixo de revisão")
 
         self.stdout.write(
             self.style.WARNING(

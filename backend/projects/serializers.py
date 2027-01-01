@@ -188,6 +188,10 @@ class RiskSerializer(serializers.ModelSerializer):
             "likelihood",
             "impact",
             "mitigation",
+            "strategy",
+            "review_date",
+            "mitigation_task_ids",
+            "exposure",
             "status",
             "owner",
             "owner_detail",
@@ -195,6 +199,28 @@ class RiskSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("created_at", "updated_at")
+        extra_kwargs = {"owner": {"required": False}}
+
+    mitigation_task_ids = serializers.PrimaryKeyRelatedField(
+        source="mitigation_tasks",
+        many=True,
+        queryset=Task.objects.all(),
+        required=False,
+    )
+    exposure = serializers.IntegerField(read_only=True)
+
+    def create(self, validated_data):
+        tasks = validated_data.pop("mitigation_tasks", [])
+        risk = super().create(validated_data)
+        risk.mitigation_tasks.set(tasks)
+        return risk
+
+    def update(self, instance, validated_data):
+        tasks = validated_data.pop("mitigation_tasks", None)
+        risk = super().update(instance, validated_data)
+        if tasks is not None:
+            risk.mitigation_tasks.set(tasks)
+        return risk
 
 
 class RetrospectiveSerializer(serializers.ModelSerializer):
@@ -207,11 +233,21 @@ class RetrospectiveSerializer(serializers.ModelSerializer):
             "went_well",
             "to_improve",
             "actions",
+            "evidence",
+            "action_items",
             "created_by",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("created_by", "created_at", "updated_at")
+        read_only_fields = ("created_by", "evidence", "created_at", "updated_at")
+
+    action_items = serializers.SerializerMethodField()
+
+    def get_action_items(self, obj):
+        return [
+            {"id": item.id, "title": item.title, "task": item.task_id}
+            for item in obj.action_items.all()
+        ]
 
 
 class TaskSerializer(serializers.ModelSerializer):

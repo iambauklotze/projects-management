@@ -1,0 +1,40 @@
+# Ambiente
+.env
+.env.local
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+backend/.venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+*.sqlite3
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Django
+backend/staticfiles/
+backend/media/
+
+# Docker / SO
+.DS_Store
+Thumbs.db
+*.log
+dump.rdb
+
+# IDE
+.idea/
+.vscode/
+*.swp

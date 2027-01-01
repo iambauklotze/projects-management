@@ -1,3 +1,8 @@
+import os
+
+# Precisa vir antes do Django carregar as settings: o .env do Compose aponta para o host `db`.
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient

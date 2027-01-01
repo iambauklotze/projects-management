@@ -96,6 +96,7 @@ def test_task_crud_and_checklist(auth_client, user, project):
     metrics = auth_client.get(f"/api/projects/{project.id}/metrics/")
     assert metrics.status_code == 200
     assert metrics.data["completed_tasks"] == 1
+    assert metrics.data["blocked_tasks"] == 0
     assert metrics.data["progress_percent"] == 100.0
     assert metrics.data["lead_time_hours"] is not None
 

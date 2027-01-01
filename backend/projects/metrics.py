@@ -24,7 +24,8 @@ def project_metrics(project: Project) -> dict:
     total = tasks.count()
     completed = tasks.filter(completed_at__isnull=False).count()
     blocked = tasks.filter(
-        Q(column__is_blocked=True) | Q(blocked_by__completed_at__isnull=True)
+        Q(column__is_blocked=True)
+        | Q(blocked_by__isnull=False, blocked_by__completed_at__isnull=True)
     ).distinct().count()
     in_progress = tasks.filter(started_at__isnull=False, completed_at__isnull=True).count()
 

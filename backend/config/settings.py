@@ -1,5 +1,6 @@
 """Configurações do Nexo, lidas de variáveis de ambiente."""
 
+import sys
 from pathlib import Path
 
 import environ
@@ -78,6 +79,15 @@ DATABASES = {
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
     )
 }
+
+# pytest-django carrega as settings antes do conftest; o .env do Compose aponta para o host `db`.
+if "pytest" in sys.modules:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

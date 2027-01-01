@@ -115,6 +115,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
         task_ids = list(project.tasks.values_list("id", flat=True))
         historical_tasks = Task.history.filter(id__in=task_ids).select_related("history_user")[:80]
         for record in historical_tasks:
+            summary = f"{HISTORY_LABELS.get(record.history_type, 'alterou')} a tarefa “{record.title}”"
+            previous = record.prev_record
+            if record.history_type == "~" and previous and previous.column_id != record.column_id:
+                summary = f"moveu a tarefa “{record.title}”"
             entries.append(
                 {
                     "id": record.history_id,
@@ -124,7 +128,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
                     "history_type": record.history_type,
                     "history_date": record.history_date,
                     "history_user": _history_user(record),
-                    "summary": f"{HISTORY_LABELS.get(record.history_type, 'alterou')} a tarefa “{record.title}”",
+                    "summary": summary,
                 }
             )
 

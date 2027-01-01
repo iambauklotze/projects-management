@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import type { HistoryEntry, Metrics, Milestone, Paginated, Project, ProjectView, Task } from '../api/types'
+import type { HistoryEntry, Metrics, Milestone, Objective, Paginated, Project, ProjectHealth, ProjectView, Task } from '../api/types'
 import { KanbanBoard } from '../components/kanban/KanbanBoard'
 import { TaskDrawer } from '../components/tasks/TaskDrawer'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
+import { HealthPanel } from '../components/health/HealthPanel'
+import { ProgressRing } from '../components/ui/ProgressRing'
 import { CalendarView } from '../components/views/CalendarView'
 import { TaskListView } from '../components/views/TaskListView'
 import { TimelineView } from '../components/views/TimelineView'
@@ -24,6 +26,8 @@ export function ProjectPage() {
   const [milestones, setMilestones] = useState<Milestone[]>([])
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [health, setHealth] = useState<ProjectHealth | null>(null)
+  const [objectives, setObjectives] = useState<Objective[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
@@ -32,18 +36,22 @@ export function ProjectPage() {
 
   const load = useCallback(async () => {
     if (!id) return
-    const [projectData, taskData, milestoneData, metricsData, historyData] = await Promise.all([
+    const [projectData, taskData, milestoneData, metricsData, historyData, healthData, objectiveData] = await Promise.all([
       api<Project>(`/api/projects/${id}/`),
       api<Paginated<Task>>(`/api/tasks/?project=${id}&page_size=200`),
       api<Paginated<Milestone>>(`/api/milestones/?project=${id}&page_size=100`),
       api<Metrics>(`/api/projects/${id}/metrics/`),
       api<HistoryEntry[]>(`/api/projects/${id}/history/`),
+      api<ProjectHealth>(`/api/projects/${id}/health/`),
+      api<Paginated<Objective>>('/api/objectives/?page_size=100'),
     ])
     setProject(projectData)
     setTasks(taskData.results)
     setMilestones(milestoneData.results)
     setMetrics(metricsData)
     setHistory(historyData)
+    setHealth(healthData)
+    setObjectives(objectiveData.results.filter((item) => item.project_ids.includes(id)))
   }, [id])
 
   useEffect(() => {
@@ -187,6 +195,23 @@ export function ProjectPage() {
           onOpen={(task) => setSelectedId(task.id)}
           onReschedule={(taskId, start, due) => patchTask(taskId, { start_date: start, due_date: due })}
         />
+      ) : null}
+      {view === 'health' && health ? <HealthPanel health={health} /> : null}
+      {objectives.length ? (
+        <Card className="p-5">
+          <h2 className="mb-3 font-semibold">Metas</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            {objectives.map((objective) => (
+              <div key={objective.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] p-3">
+                <div>
+                  <p className="font-medium">{objective.title}</p>
+                  <p className="text-xs text-[var(--color-muted)]">{objective.key_results.length} resultado(s)-chave</p>
+                </div>
+                <ProgressRing value={objective.progress_percent} />
+              </div>
+            ))}
+          </div>
+        </Card>
       ) : null}
       {view === 'calendar' ? (
         <CalendarView

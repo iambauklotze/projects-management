@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Category, Milestone, Paginated, Project, Task } from '../api/types'
+import type { Category, HealthSummary, Milestone, Paginated, Project, Task } from '../api/types'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Label, Select, Textarea } from '../components/ui/Input'
 import { CalendarView } from '../components/views/CalendarView'
 import { useProjectsSocket } from '../hooks/useProjectsSocket'
+import { healthLabel, healthTone } from '../lib/health'
 import { categoryLabel, statusLabel } from '../lib/labels'
 
 const filters: Array<{ id: 'all' | Category; label: string }> = [
@@ -27,6 +28,7 @@ export function DashboardPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [milestones, setMilestones] = useState<Milestone[]>([])
+  const [health, setHealth] = useState<HealthSummary[]>([])
   const [filter, setFilter] = useState<'all' | Category>('all')
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -36,14 +38,16 @@ export function DashboardPage() {
 
   const load = useCallback(async (category: 'all' | Category = filter) => {
     const query = category === 'all' ? '' : `?category=${category}`
-    const [projectData, taskData, milestoneData] = await Promise.all([
+    const [projectData, taskData, milestoneData, healthData] = await Promise.all([
       api<Paginated<Project>>(`/api/projects/${query}`),
       api<Paginated<Task>>('/api/tasks/?page_size=300'),
       api<Paginated<Milestone>>('/api/milestones/?page_size=200'),
+      api<HealthSummary[]>('/api/projects/health-summary/'),
     ])
     setProjects(projectData.results)
     setTasks(taskData.results)
     setMilestones(milestoneData.results)
+    setHealth(healthData)
   }, [filter])
 
   useEffect(() => {
@@ -171,6 +175,32 @@ export function DashboardPage() {
           ))}
         </div>
       )}
+
+      {health.length ? (
+        <section className="space-y-3">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-semibold">Saúde dos projetos</h2>
+            <span className="cursor-help text-sm text-[var(--color-muted)] underline decoration-dotted" title={health[0].rule}>
+              Como é calculada
+            </span>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {health.map((item) => (
+              <Link key={item.id} to={`/projects/${item.id}`}>
+                <Card className="p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium">{item.name}</p>
+                    <Badge tone={healthTone(item.status)}>{healthLabel[item.status]}</Badge>
+                  </div>
+                  <p className="mt-2 text-sm text-[var(--color-muted)]">
+                    {item.progress_percent}% · {item.reasons[0] || 'Sem sinais de risco'}
+                  </p>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="space-y-3">
         <div>

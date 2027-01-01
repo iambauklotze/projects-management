@@ -95,7 +95,64 @@ export interface Milestone {
   position: number
 }
 
-export type ProjectView = 'board' | 'list' | 'timeline' | 'calendar'
+export type ProjectView = 'board' | 'list' | 'timeline' | 'calendar' | 'health'
+export type Confidence = 'on_track' | 'at_risk' | 'off_track'
+export type HealthStatus = 'clear' | 'at_risk' | 'critical'
+
+export interface KeyResult {
+  id: number
+  objective: number
+  title: string
+  unit: string
+  start_value: string
+  target_value: string
+  current_value: string
+  progress_mode: 'manual' | 'derived'
+  confidence: Confidence
+  progress_percent: number
+}
+
+export interface Objective {
+  id: number
+  title: string
+  description: string
+  status: string
+  start_date: string | null
+  target_date: string | null
+  project_ids: number[]
+  key_results: KeyResult[]
+  progress_percent: number
+}
+
+export interface HealthSummary {
+  id: number
+  name: string
+  category: Category
+  status: HealthStatus
+  progress_percent: number
+  reasons: string[]
+  rule: string
+}
+
+export interface ProjectHealth {
+  status: HealthStatus
+  rule: string
+  reasons: string[]
+  progress_percent: number
+  metrics: Metrics
+  overdue_tasks: Array<{ id: number; title: string; due_date: string }>
+  blocked_tasks: Array<{ id: number; title: string }>
+  dependency_conflicts: Array<{ id: number; title: string }>
+  bottlenecks: {
+    over_wip_columns: Array<{ id: number; name: string; count: number; wip_limit: number | null }>
+    oldest_in_progress: Array<{ id: number; title: string; started_at: string; column: string }>
+  }
+  upcoming_deadlines: Array<{ id: number; title: string; due_date: string }>
+  milestones: Array<{ id: number; title: string; due_date: string | null; completed: boolean; slipped: boolean }>
+  key_results: Array<{ id: number; title: string; confidence: Confidence; progress_percent: number }>
+  throughput_weeks: Array<{ week_start: string; completed: number }>
+  objectives: Array<{ id: number; title: string; progress_percent: number }>
+}
 
 export interface Metrics {
   total_tasks: number

@@ -17,6 +17,9 @@ export function AppShell() {
             </span>
             Nexo
           </Link>
+          <Link to="/metas" className="rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]">
+            Metas
+          </Link>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={toggleTheme} aria-label="Alternar tema">
               {theme === 'dark' ? 'Claro' : 'Escuro'}

@@ -1,5 +1,7 @@
 # Nexo
 
+[![CI](https://github.com/iambauklotze/projects-management/actions/workflows/ci.yml/badge.svg)](https://github.com/iambauklotze/projects-management/actions/workflows/ci.yml)
+
 Aplicação web para gerenciar projetos acadêmicos, profissionais e pessoais. O dono do produto é Luiz Eduardo, desenvolvedor brasileiro aprendendo no caminho.
 
 O Nexo junta o que costuma funcionar na gestão de projetos hoje — fluxo visível, prioridade, métricas reais, histórico — e deixa de fora o que costuma falhar. Os princípios estão em [`docs/principios.md`](docs/principios.md).
@@ -156,7 +158,9 @@ source .venv/bin/activate
 pytest
 ```
 
-Os testes usam SQLite em memória e canais em memória.
+Sem `DATABASE_URL`, os testes usam SQLite em memória e canais em memória. O CI do GitHub Actions roda a mesma suíte contra PostgreSQL 16, como em produção.
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) dispara em push e pull request: backend com Postgres, `makemigrations --check` e `pytest`; frontend com lint, typecheck e build.
 
 Frontend:
 

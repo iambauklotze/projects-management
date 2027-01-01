@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Label } from '../components/ui/Input'
-import { useTheme } from '../theme/ThemeContext'
+import { useTheme } from '../theme/useTheme'
 
 export function LoginPage() {
   const { user, loading, login } = useAuth()

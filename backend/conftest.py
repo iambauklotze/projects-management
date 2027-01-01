@@ -1,7 +1,8 @@
 import os
 
-# Precisa vir antes do Django carregar as settings: o .env do Compose aponta para o host `db`.
-os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+# Sem DATABASE_URL, os testes usam SQLite em memória. No CI, DATABASE_URL aponta para o Postgres.
+if not os.environ.get("DATABASE_URL"):
+    os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 
 import pytest
 from django.contrib.auth import get_user_model

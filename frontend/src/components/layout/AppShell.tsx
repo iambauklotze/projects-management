@@ -1,6 +1,6 @@
 import { Link, Outlet } from 'react-router-dom'
-import { useAuth } from '../../auth/AuthContext'
-import { useTheme } from '../../theme/ThemeContext'
+import { useAuth } from '../../auth/useAuth'
+import { useTheme } from '../../theme/useTheme'
 import { Button } from '../ui/Button'
 
 export function AppShell() {

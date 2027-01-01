@@ -72,7 +72,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
         return (
             projects_for(self.request.user)
             .select_related("owner", "objective")
-            .prefetch_related("columns", "tasks")
+            .prefetch_related("columns", "tasks", "memberships__user")
         )
 
     def perform_create(self, serializer):
@@ -181,13 +181,13 @@ class TaskViewSet(NestedProjectViewSet):
     serializer_class = TaskSerializer
     filterset_class = TaskFilter
     search_fields = ("title", "description")
-    ordering_fields = ("position", "priority", "due_date", "updated_at")
+    ordering_fields = ("rank", "position", "priority", "due_date", "start_date", "updated_at")
 
     def get_queryset(self):
         return (
             super()
             .get_queryset()
-            .select_related("owner", "column", "project")
+            .select_related("owner", "column", "project", "milestone")
             .prefetch_related("checklist_items", "blocked_by")
         )
 
@@ -222,6 +222,46 @@ class TaskViewSet(NestedProjectViewSet):
         task = serializer.save()
         broadcast_project_event(task.project_id, "task.updated", TaskSerializer(task).data)
         return Response(TaskSerializer(task).data)
+
+    @action(detail=False, methods=["post"])
+    def reorder(self, request):
+        project_id = request.data.get("project")
+        ordered_ids = request.data.get("ordered_ids") or []
+        if not project_id or not isinstance(ordered_ids, list) or not ordered_ids:
+            return Response(
+                {"detail": "Informe o projeto e a lista ordered_ids."},
+                status=400,
+            )
+        project = self.get_project_queryset().filter(pk=project_id).first()
+        if project is None:
+            return Response({"detail": "Projeto não encontrado."}, status=404)
+        self._ensure_write(project)
+
+        tasks = {
+            task.id: task
+            for task in Task.objects.filter(project=project, id__in=ordered_ids)
+        }
+        if len(tasks) != len(set(ordered_ids)):
+            return Response(
+                {"detail": "Todas as tarefas precisam pertencer a este projeto."},
+                status=400,
+            )
+
+        for index, task_id in enumerate(ordered_ids):
+            task = tasks[task_id]
+            if task.rank != index:
+                task.rank = index
+                task.save(update_fields=["rank", "updated_at"])
+
+        refreshed = (
+            Task.objects.filter(project=project)
+            .select_related("owner", "column", "project", "milestone")
+            .prefetch_related("checklist_items", "blocked_by")
+            .order_by("rank", "id")
+        )
+        payload = TaskSerializer(refreshed, many=True).data
+        broadcast_project_event(project.id, "task.reordered", {"project": project.id})
+        return Response(payload)
 
 
 class ChecklistItemViewSet(viewsets.ModelViewSet):

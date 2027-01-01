@@ -35,3 +35,8 @@ def test_seed_demo_is_idempotent(settings):
     project = projects.get()
     assert project.columns.count() == 4
     assert Task.objects.filter(project=project).count() == 3
+    assert project.milestones.filter(title="Primeira entrega útil").exists()
+    dependent = Task.objects.get(project=project, title="Anotar a próxima entrega")
+    assert dependent.blocked_by.filter(title="Montar o quadro do projeto real").exists()
+    assert dependent.start_date is not None
+    assert Project.objects.filter(owner=user, name="[TESTE] TCC").exists()

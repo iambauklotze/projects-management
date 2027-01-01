@@ -64,11 +64,16 @@ class ChecklistItemSerializer(serializers.ModelSerializer):
 
 
 class MilestoneSerializer(serializers.ModelSerializer):
+    project_name = serializers.CharField(source="project.name", read_only=True)
+    project_category = serializers.CharField(source="project.category", read_only=True)
+
     class Meta:
         model = Milestone
         fields = (
             "id",
             "project",
+            "project_name",
+            "project_category",
             "title",
             "description",
             "due_date",
@@ -146,7 +151,12 @@ class TaskSerializer(serializers.ModelSerializer):
         required=False,
     )
     is_blocked = serializers.BooleanField(read_only=True)
+    has_schedule_conflict = serializers.SerializerMethodField()
     checklist_progress = serializers.SerializerMethodField()
+    project_name = serializers.CharField(source="project.name", read_only=True)
+    project_category = serializers.CharField(source="project.category", read_only=True)
+    milestone_title = serializers.CharField(source="milestone.title", read_only=True, allow_null=True)
+    column_name = serializers.CharField(source="column.name", read_only=True)
 
     class Meta:
         model = Task
@@ -159,20 +169,39 @@ class TaskSerializer(serializers.ModelSerializer):
             "priority",
             "owner",
             "owner_detail",
+            "start_date",
             "due_date",
             "position",
+            "rank",
             "cycle",
             "milestone",
+            "milestone_title",
             "started_at",
             "completed_at",
             "blocked_by_ids",
             "is_blocked",
+            "has_schedule_conflict",
+            "project_name",
+            "project_category",
+            "column_name",
             "checklist_items",
             "checklist_progress",
             "created_at",
             "updated_at",
         )
         read_only_fields = ("started_at", "completed_at", "created_at", "updated_at")
+
+    def get_has_schedule_conflict(self, obj: Task) -> bool:
+        start = obj.start_date or obj.due_date
+        if not start:
+            return False
+        for blocker in obj.blocked_by.all():
+            if blocker.completed_at:
+                continue
+            blocker_end = blocker.due_date or blocker.start_date
+            if blocker_end and start < blocker_end:
+                return True
+        return False
 
     def get_checklist_progress(self, obj: Task) -> dict:
         items = list(obj.checklist_items.all())
@@ -229,6 +258,13 @@ class TaskSerializer(serializers.ModelSerializer):
                 .first()
             )
             validated_data["position"] = (last.position + 1) if last else 0
+        if "rank" not in validated_data:
+            last_rank = (
+                Task.objects.filter(project=validated_data["project"])
+                .order_by("-rank")
+                .first()
+            )
+            validated_data["rank"] = (last_rank.rank + 1) if last_rank else 0
         task = super().create(validated_data)
         if blocked_by:
             task.blocked_by.set(blocked_by)
@@ -263,8 +299,20 @@ class ProjectSerializer(serializers.ModelSerializer):
     owner_detail = UserSummarySerializer(source="owner", read_only=True)
     objective_detail = ObjectiveSerializer(source="objective", read_only=True)
     columns = BoardColumnSerializer(many=True, read_only=True)
+    members = serializers.SerializerMethodField()
     progress_percent = serializers.SerializerMethodField()
     task_counts = serializers.SerializerMethodField()
+
+    def get_members(self, obj: Project) -> list[dict]:
+        return [
+            {
+                "id": membership.user_id,
+                "username": membership.user.username,
+                "first_name": membership.user.first_name,
+                "role": membership.role,
+            }
+            for membership in obj.memberships.select_related("user")
+        ]
 
     class Meta:
         model = Project
@@ -282,6 +330,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "owner",
             "owner_detail",
             "columns",
+            "members",
             "progress_percent",
             "task_counts",
             "created_at",

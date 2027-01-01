@@ -35,7 +35,7 @@ class ProjectAdmin(SimpleHistoryAdmin):
 
 @admin.register(Task)
 class TaskAdmin(SimpleHistoryAdmin):
-    list_display = ("title", "project", "column", "priority", "owner", "due_date")
+    list_display = ("title", "project", "column", "priority", "owner", "rank", "start_date", "due_date")
     list_filter = ("priority", "column")
     search_fields = ("title", "description")
 

@@ -234,8 +234,14 @@ class Task(TimeStampedModel):
         verbose_name="responsável",
         help_text="Uma tarefa tem um único responsável.",
     )
+    start_date = models.DateField("início planejado", null=True, blank=True)
     due_date = models.DateField("prazo", null=True, blank=True)
     position = models.PositiveIntegerField("posição", default=0)
+    rank = models.PositiveIntegerField(
+        "ordem no backlog",
+        default=0,
+        help_text="Menor valor aparece primeiro na lista priorizada.",
+    )
     cycle = models.ForeignKey(
         Cycle,
         on_delete=models.SET_NULL,
@@ -262,7 +268,7 @@ class Task(TimeStampedModel):
     history = HistoricalRecords()
 
     class Meta:
-        ordering = ["column__position", "position", "id"]
+        ordering = ["rank", "column__position", "position", "id"]
         verbose_name = "tarefa"
         verbose_name_plural = "tarefas"
 

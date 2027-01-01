@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import type { HistoryEntry, Metrics, Milestone, Objective, Paginated, Project, ProjectHealth, ProjectView, Task } from '../api/types'
+import type { Cycle, HistoryEntry, Metrics, Milestone, Objective, Paginated, Project, ProjectHealth, ProjectView, Retrospective, Risk, Task } from '../api/types'
 import { KanbanBoard } from '../components/kanban/KanbanBoard'
 import { TaskDrawer } from '../components/tasks/TaskDrawer'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
+import { RetroPanel } from '../components/retro/RetroPanel'
+import { RiskBoard } from '../components/risks/RiskBoard'
 import { HealthPanel } from '../components/health/HealthPanel'
 import { ProgressRing } from '../components/ui/ProgressRing'
 import { CalendarView } from '../components/views/CalendarView'
@@ -28,6 +30,12 @@ export function ProjectPage() {
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [health, setHealth] = useState<ProjectHealth | null>(null)
   const [objectives, setObjectives] = useState<Objective[]>([])
+  const [risks, setRisks] = useState<Risk[]>([])
+  const [cycles, setCycles] = useState<Cycle[]>([])
+  const [retros, setRetros] = useState<Retrospective[]>([])
+  const [facts, setFacts] = useState<Retrospective['evidence'] | null>(null)
+  const [cycleFilter, setCycleFilter] = useState('')
+  const [carryOver, setCarryOver] = useState<Array<{ id: number; title: string }>>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
@@ -36,7 +44,7 @@ export function ProjectPage() {
 
   const load = useCallback(async () => {
     if (!id) return
-    const [projectData, taskData, milestoneData, metricsData, historyData, healthData, objectiveData] = await Promise.all([
+    const [projectData, taskData, milestoneData, metricsData, historyData, healthData, objectiveData, riskData, cycleData, retroData, factData] = await Promise.all([
       api<Project>(`/api/projects/${id}/`),
       api<Paginated<Task>>(`/api/tasks/?project=${id}&page_size=200`),
       api<Paginated<Milestone>>(`/api/milestones/?project=${id}&page_size=100`),
@@ -44,6 +52,10 @@ export function ProjectPage() {
       api<HistoryEntry[]>(`/api/projects/${id}/history/`),
       api<ProjectHealth>(`/api/projects/${id}/health/`),
       api<Paginated<Objective>>('/api/objectives/?page_size=100'),
+      api<Paginated<Risk>>(`/api/risks/?project=${id}&page_size=100`),
+      api<Paginated<Cycle>>(`/api/cycles/?project=${id}&page_size=50`),
+      api<Paginated<Retrospective>>(`/api/retrospectives/?project=${id}&page_size=50`),
+      api<Retrospective['evidence']>(`/api/projects/${id}/retro-facts/`),
     ])
     setProject(projectData)
     setTasks(taskData.results)
@@ -52,6 +64,10 @@ export function ProjectPage() {
     setHistory(historyData)
     setHealth(healthData)
     setObjectives(objectiveData.results.filter((item) => item.project_ids.includes(id)))
+    setRisks(riskData.results)
+    setCycles(cycleData.results)
+    setRetros(retroData.results)
+    setFacts(factData)
   }, [id])
 
   useEffect(() => {
@@ -173,14 +189,65 @@ export function ProjectPage() {
         </div>
       ) : null}
 
+      {project.uses_cycles ? (
+        <Card className="flex flex-wrap items-center gap-3 p-4">
+          <label className="text-sm font-medium" htmlFor="cycle-filter">Ciclo</label>
+          <select
+            id="cycle-filter"
+            className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-2 text-sm"
+            value={cycleFilter}
+            onChange={(event) => setCycleFilter(event.target.value)}
+          >
+            <option value="">Todos</option>
+            {cycles.map((cycle) => (
+              <option key={cycle.id} value={cycle.id}>
+                {cycle.name} · {cycle.status === 'active' ? 'ativo' : cycle.status === 'closed' ? 'encerrado' : 'planejado'}
+              </option>
+            ))}
+          </select>
+          {cycles.find((cycle) => cycle.status === 'active') ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const active = cycles.find((cycle) => cycle.status === 'active')
+                if (!active) return
+                void api<{ carry_over: Array<{ id: number; title: string }> }>(`/api/cycles/${active.id}/close/`, { method: 'POST' }).then((data) => {
+                  setCarryOver(data.carry_over)
+                  return load()
+                })
+              }}
+            >
+              Encerrar ciclo ativo
+            </Button>
+          ) : null}
+          {carryOver.length ? (
+            <p className="text-sm text-[var(--color-muted)]">
+              Sugestão de carry-over: {carryOver.map((item) => item.title).join(', ')}
+            </p>
+          ) : null}
+          <Link to={`/projects/${project.id}/licoes`} className="text-sm text-[var(--color-accent)]">
+            Lições aprendidas
+          </Link>
+        </Card>
+      ) : (
+        <Link to={`/projects/${project.id}/licoes`} className="text-sm text-[var(--color-accent)]">
+          Lições aprendidas
+        </Link>
+      )}
+
       <ViewTabs value={view} onChange={changeView} />
 
       {view === 'board' ? (
-        <KanbanBoard columns={project.columns} tasks={tasks} onOpen={(task) => setSelectedId(task.id)} onMove={moveTask} />
+        <KanbanBoard
+          columns={project.columns}
+          tasks={cycleFilter ? tasks.filter((task) => String(task.cycle) === cycleFilter) : tasks}
+          onOpen={(task) => setSelectedId(task.id)}
+          onMove={moveTask}
+        />
       ) : null}
       {view === 'list' ? (
         <TaskListView
-          tasks={tasks}
+          tasks={cycleFilter ? tasks.filter((task) => String(task.cycle) === cycleFilter) : tasks}
           columns={project.columns}
           members={project.members ?? []}
           onOpen={(task) => setSelectedId(task.id)}
@@ -190,13 +257,51 @@ export function ProjectPage() {
       ) : null}
       {view === 'timeline' ? (
         <TimelineView
-          tasks={tasks}
+          tasks={cycleFilter ? tasks.filter((task) => String(task.cycle) === cycleFilter) : tasks}
           milestones={milestones}
           onOpen={(task) => setSelectedId(task.id)}
           onReschedule={(taskId, start, due) => patchTask(taskId, { start_date: start, due_date: due })}
         />
       ) : null}
       {view === 'health' && health ? <HealthPanel health={health} /> : null}
+      {view === 'risks' ? (
+        <RiskBoard
+          risks={risks}
+          onCreate={async (riskTitle) => {
+            await api('/api/risks/', { method: 'POST', body: JSON.stringify({ project: project.id, title: riskTitle }) })
+            await load()
+          }}
+          onPatch={async (riskId, data) => {
+            await api(`/api/risks/${riskId}/`, { method: 'PATCH', body: JSON.stringify(data) })
+            await load()
+          }}
+        />
+      ) : null}
+      {view === 'retro' ? (
+        <RetroPanel
+          cycles={cycles}
+          retros={retros}
+          facts={facts}
+          onCreate={async (payload) => {
+            await api('/api/retrospectives/', {
+              method: 'POST',
+              body: JSON.stringify({
+                project: project.id,
+                cycle: payload.cycle,
+                went_well: payload.went_well,
+                to_improve: payload.to_improve,
+                actions: payload.actions,
+                action_titles: payload.actionTitle ? [payload.actionTitle] : [],
+              }),
+            })
+            await load()
+          }}
+          onActionToTask={async (retroId, actionId) => {
+            await api(`/api/retrospectives/${retroId}/actions/${actionId}/to-task/`, { method: 'POST' })
+            await load()
+          }}
+        />
+      ) : null}
       {objectives.length ? (
         <Card className="p-5">
           <h2 className="mb-3 font-semibold">Metas</h2>

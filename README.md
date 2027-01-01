@@ -196,6 +196,7 @@ O alvo é o seu próprio servidor com Docker, não uma hospedagem da Grok Build.
 - Calendário de prazos no painel, com todos os projetos
 - Metas OKR com resultados-chave, progresso derivado e confiança
 - Painel de saúde por projeto e resumo no painel principal, com a regra explicada na interface
+- Registro de riscos com matriz e exposição, ciclos opcionais e retrospectivas com lições aprendidas
 - Detalhe da tarefa com checklist e dependências
 - Histórico do projeto e métricas de fluxo (progresso, lead time, cycle time, throughput)
 - API REST com CRUD, filtros e Django Admin

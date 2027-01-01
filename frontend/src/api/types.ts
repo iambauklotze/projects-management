@@ -41,6 +41,7 @@ export interface Task {
   due_date: string | null
   position: number
   rank: number
+  cycle: number | null
   milestone: number | null
   milestone_title: string | null
   column_name: string
@@ -95,7 +96,7 @@ export interface Milestone {
   position: number
 }
 
-export type ProjectView = 'board' | 'list' | 'timeline' | 'calendar' | 'health'
+export type ProjectView = 'board' | 'list' | 'timeline' | 'calendar' | 'health' | 'risks' | 'retro'
 export type Confidence = 'on_track' | 'at_risk' | 'off_track'
 export type HealthStatus = 'clear' | 'at_risk' | 'critical'
 
@@ -152,6 +153,54 @@ export interface ProjectHealth {
   key_results: Array<{ id: number; title: string; confidence: Confidence; progress_percent: number }>
   throughput_weeks: Array<{ week_start: string; completed: number }>
   objectives: Array<{ id: number; title: string; progress_percent: number }>
+}
+
+export interface Risk {
+  id: number
+  project: number
+  title: string
+  description: string
+  likelihood: 'low' | 'medium' | 'high'
+  impact: 'low' | 'medium' | 'high'
+  mitigation: string
+  strategy: 'avoid' | 'mitigate' | 'transfer' | 'accept'
+  review_date: string | null
+  exposure: number
+  status: 'open' | 'mitigating' | 'closed' | 'materialized'
+  owner: number
+}
+
+export interface Cycle {
+  id: number
+  project: number
+  name: string
+  goal: string
+  starts_on: string
+  ends_on: string
+  status: 'planned' | 'active' | 'closed'
+}
+
+export interface RetroAction {
+  id: number
+  title: string
+  task: number | null
+}
+
+export interface Retrospective {
+  id: number
+  project: number
+  cycle: number | null
+  went_well: string
+  to_improve: string
+  actions: string
+  evidence: {
+    completed_tasks: number
+    unfinished_tasks: number
+    blocked_tasks: number
+    materialized_risks: number
+  }
+  action_items: RetroAction[]
+  created_at: string
 }
 
 export interface Metrics {

@@ -14,6 +14,7 @@ from .models import (
     ChecklistItem,
     Cycle,
     KeyResult,
+    RetroAction,
     Milestone,
     Objective,
     Project,
@@ -107,6 +108,15 @@ class ProjectViewSet(viewsets.ModelViewSet):
     def metrics(self, request, pk=None):
         project = self.get_object()
         return Response(project_metrics(project))
+
+    @action(detail=True, methods=["get"], url_path="retro-facts")
+    def retro_facts(self, request, pk=None):
+        project = self.get_object()
+        cycle = None
+        cycle_id = request.query_params.get("cycle")
+        if cycle_id:
+            cycle = project.cycles.filter(pk=cycle_id).first()
+        return Response(retro_evidence(project, cycle))
 
     @action(detail=True, methods=["get"])
     def health(self, request, pk=None):
@@ -409,7 +419,52 @@ class CycleViewSet(NestedProjectViewSet):
 
     def perform_create(self, serializer):
         self._ensure_write(serializer.validated_data["project"])
-        serializer.save()
+        cycle = serializer.save()
+        broadcast_project_event(cycle.project_id, "cycle.updated", CycleSerializer(cycle).data)
+
+    def perform_update(self, serializer):
+        cycle = serializer.save()
+        broadcast_project_event(cycle.project_id, "cycle.updated", CycleSerializer(cycle).data)
+
+    @action(detail=True, methods=["get"])
+    def metrics(self, request, pk=None):
+        cycle = self.get_object()
+        tasks = list(cycle.tasks.all())
+        completed = [task for task in tasks if task.completed_at]
+        return Response(
+            {
+                "planned": len(tasks),
+                "completed": len(completed),
+                "unfinished": len(tasks) - len(completed),
+            }
+        )
+
+    @action(detail=True, methods=["post"])
+    def close(self, request, pk=None):
+        cycle = self.get_object()
+        self._ensure_write(cycle.project)
+        cycle.status = Cycle.Status.CLOSED
+        cycle.save(update_fields=["status", "updated_at"])
+        unfinished = [
+            {"id": task.id, "title": task.title}
+            for task in cycle.tasks.filter(completed_at__isnull=True)
+        ]
+        broadcast_project_event(cycle.project_id, "cycle.updated", CycleSerializer(cycle).data)
+        return Response({"cycle": CycleSerializer(cycle).data, "carry_over": unfinished})
+
+    @action(detail=True, methods=["post"], url_path="carry-over")
+    def carry_over(self, request, pk=None):
+        cycle = self.get_object()
+        self._ensure_write(cycle.project)
+        target_id = request.data.get("target_cycle")
+        task_ids = request.data.get("task_ids") or []
+        target = Cycle.objects.filter(pk=target_id, project=cycle.project).first()
+        if target is None:
+            return Response({"detail": "Ciclo de destino não encontrado."}, status=400)
+        updated = Task.objects.filter(project=cycle.project, id__in=task_ids, completed_at__isnull=True)
+        count = updated.update(cycle=target)
+        broadcast_project_event(cycle.project_id, "task.updated", {"project": cycle.project_id})
+        return Response({"moved": count, "target_cycle": target.id})
 
 
 class RiskViewSet(NestedProjectViewSet):
@@ -420,7 +475,12 @@ class RiskViewSet(NestedProjectViewSet):
     def perform_create(self, serializer):
         project = serializer.validated_data["project"]
         self._ensure_write(project)
-        serializer.save(owner=serializer.validated_data.get("owner") or self.request.user)
+        risk = serializer.save(owner=serializer.validated_data.get("owner") or self.request.user)
+        broadcast_project_event(risk.project_id, "risk.updated", RiskSerializer(risk).data)
+
+    def perform_update(self, serializer):
+        risk = serializer.save()
+        broadcast_project_event(risk.project_id, "risk.updated", RiskSerializer(risk).data)
 
 
 class RetrospectiveViewSet(NestedProjectViewSet):
@@ -430,7 +490,56 @@ class RetrospectiveViewSet(NestedProjectViewSet):
 
     def perform_create(self, serializer):
         self._ensure_write(serializer.validated_data["project"])
-        serializer.save(created_by=self.request.user)
+        project = serializer.validated_data["project"]
+        cycle = serializer.validated_data.get("cycle")
+        retro = serializer.save(
+            created_by=self.request.user,
+            evidence=retro_evidence(project, cycle),
+        )
+        for title in self.request.data.get("action_titles") or []:
+            if str(title).strip():
+                RetroAction.objects.create(retrospective=retro, title=str(title).strip())
+        broadcast_project_event(project.id, "retrospective.updated", {"id": retro.id})
+
+    @action(detail=True, methods=["post"], url_path="actions/(?P<action_id>[^/.]+)/to-task")
+    def action_to_task(self, request, pk=None, action_id=None):
+        retro = self.get_object()
+        self._ensure_write(retro.project)
+        item = retro.action_items.filter(pk=action_id).first()
+        if item is None:
+            return Response({"detail": "Ação não encontrada."}, status=404)
+        if item.task_id:
+            return Response(TaskSerializer(item.task).data)
+        todo = retro.project.columns.order_by("position").first()
+        task = Task.objects.create(
+            project=retro.project,
+            column=todo,
+            title=item.title,
+            owner=request.user,
+            cycle=retro.cycle,
+        )
+        item.task = task
+        item.save(update_fields=["task", "updated_at"])
+        broadcast_project_event(retro.project_id, "task.created", TaskSerializer(task).data)
+        return Response(TaskSerializer(task).data, status=201)
+
+
+def retro_evidence(project, cycle=None):
+    tasks = project.tasks.all()
+    if cycle:
+        tasks = tasks.filter(cycle=cycle)
+    completed = tasks.filter(completed_at__isnull=False).count()
+    unfinished = tasks.filter(completed_at__isnull=True).count()
+    blocked = tasks.filter(
+        blocked_by__isnull=False, blocked_by__completed_at__isnull=True
+    ).distinct().count()
+    materialized = project.risks.filter(status="materialized").count()
+    return {
+        "completed_tasks": completed,
+        "unfinished_tasks": unfinished,
+        "blocked_tasks": blocked,
+        "materialized_risks": materialized,
+    }
 
 
 class HealthView(APIView):

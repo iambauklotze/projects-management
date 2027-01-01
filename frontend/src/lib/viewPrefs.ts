@@ -1,6 +1,6 @@
 import type { ProjectView } from '../api/types'
 
-const VIEWS: ProjectView[] = ['board', 'list', 'timeline', 'calendar', 'health']
+const VIEWS: ProjectView[] = ['board', 'list', 'timeline', 'calendar', 'health', 'risks', 'retro']
 
 export function readProjectView(projectId: number): ProjectView {
   const stored = localStorage.getItem(`nexo:project-view:${projectId}`)

@@ -12,9 +12,11 @@ HEALTH_RULE = (
     "Saudável quando não há atraso, bloqueio, WIP acima do limite, conflito de agenda, "
     "marco atrasado nem resultado-chave fora do caminho. "
     "Em risco se existir qualquer um destes sinais: tarefa aberta atrasada, tarefa bloqueada, "
-    "coluna acima do WIP, conflito de dependência, marco vencido ou confiança em risco. "
+    "coluna acima do WIP, conflito de dependência, marco vencido, confiança em risco, "
+    "risco com revisão atrasada ou exposição alta (15 ou mais). "
     "Crítico se houver 3 ou mais tarefas atrasadas, 30% ou mais das tarefas abertas atrasadas, "
-    "3 ou mais bloqueadas, resultado-chave fora do caminho, ou marco atrasado há mais de 7 dias."
+    "3 ou mais bloqueadas, resultado-chave fora do caminho, marco atrasado há mais de 7 dias, "
+    "risco materializado, ou 2 ou mais riscos abertos com exposição alta."
 )
 
 
@@ -60,6 +62,14 @@ def project_health(project: Project) -> dict:
         objective_ids.add(project.objective_id)
     key_results = list(KeyResult.objects.filter(objective_id__in=objective_ids))
 
+    risks = list(project.risks.all())
+    open_risks = [risk for risk in risks if risk.status in ("open", "mitigating")]
+    overdue_reviews = [
+        risk for risk in open_risks if risk.review_date and risk.review_date < today
+    ]
+    high_exposure = [risk for risk in open_risks if risk.exposure >= 15]
+    materialized = [risk for risk in risks if risk.status == "materialized"]
+
     kr_off = [item for item in key_results if item.confidence == KeyResult.Confidence.OFF_TRACK]
     kr_risk = [
         item
@@ -78,6 +88,8 @@ def project_health(project: Project) -> dict:
         or len(blocked) >= 3
         or bool(kr_off)
         or bool(badly_slipped)
+        or bool(materialized)
+        or len(high_exposure) >= 2
     )
     warning = (
         bool(overdue)
@@ -86,6 +98,8 @@ def project_health(project: Project) -> dict:
         or bool(conflicts)
         or bool(slipped)
         or bool(kr_risk)
+        or bool(overdue_reviews)
+        or bool(high_exposure)
     )
     if critical:
         status = "critical"
@@ -106,6 +120,12 @@ def project_health(project: Project) -> dict:
         reasons.append(f"{len(kr_off)} resultado(s)-chave fora do caminho")
     elif kr_risk:
         reasons.append(f"{len(kr_risk)} resultado(s)-chave em risco")
+    if overdue_reviews:
+        reasons.append(f"{len(overdue_reviews)} risco(s) com revisão atrasada")
+    if high_exposure:
+        reasons.append(f"{len(high_exposure)} risco(s) com exposição alta")
+    if materialized:
+        reasons.append(f"{len(materialized)} risco(s) materializado(s)")
 
     in_progress = [
         task

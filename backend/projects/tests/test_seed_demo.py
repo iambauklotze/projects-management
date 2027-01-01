@@ -4,7 +4,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from projects.management.commands.seed_demo import DEMO_PASSWORD, DEMO_PROJECT_NAME, DEMO_USERNAME
-from projects.models import KeyResult, Objective, Project, Task
+from projects.models import Cycle, KeyResult, Objective, Project, Retrospective, Risk, Task
 
 User = get_user_model()
 
@@ -43,3 +43,6 @@ def test_seed_demo_is_idempotent(settings):
     objective = Objective.objects.get(owner=user, title="[TESTE] Entregar com folga neste período")
     assert objective.linked_projects.count() == 2
     assert KeyResult.objects.filter(objective=objective).count() == 2
+    assert Risk.objects.filter(project=project).count() == 2
+    assert Cycle.objects.filter(project=project).count() == 2
+    assert Retrospective.objects.filter(project=project).count() == 1

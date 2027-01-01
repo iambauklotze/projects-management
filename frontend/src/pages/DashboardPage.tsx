@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Category, Paginated, Project } from '../api/types'
+import type { Category, Milestone, Paginated, Project, Task } from '../api/types'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Label, Select, Textarea } from '../components/ui/Input'
+import { CalendarView } from '../components/views/CalendarView'
+import { useProjectsSocket } from '../hooks/useProjectsSocket'
 import { categoryLabel, statusLabel } from '../lib/labels'
 
 const filters: Array<{ id: 'all' | Category; label: string }> = [
@@ -23,6 +25,8 @@ const categoryTone = {
 
 export function DashboardPage() {
   const [projects, setProjects] = useState<Project[]>([])
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [milestones, setMilestones] = useState<Milestone[]>([])
   const [filter, setFilter] = useState<'all' | Category>('all')
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -30,15 +34,28 @@ export function DashboardPage() {
   const [category, setCategory] = useState<Category>('professional')
   const [error, setError] = useState('')
 
-  async function load(category: 'all' | Category = filter) {
+  const load = useCallback(async (category: 'all' | Category = filter) => {
     const query = category === 'all' ? '' : `?category=${category}`
-    const data = await api<Paginated<Project>>(`/api/projects/${query}`)
-    setProjects(data.results)
-  }
+    const [projectData, taskData, milestoneData] = await Promise.all([
+      api<Paginated<Project>>(`/api/projects/${query}`),
+      api<Paginated<Task>>('/api/tasks/?page_size=300'),
+      api<Paginated<Milestone>>('/api/milestones/?page_size=200'),
+    ])
+    setProjects(projectData.results)
+    setTasks(taskData.results)
+    setMilestones(milestoneData.results)
+  }, [filter])
 
   useEffect(() => {
     void load(filter).catch(() => setError('Não foi possível carregar os projetos.'))
-  }, [filter])
+  }, [filter, load])
+
+  useProjectsSocket(
+    projects.map((project) => project.id),
+    () => {
+      void load()
+    },
+  )
 
   const empty = useMemo(() => projects.length === 0, [projects])
 
@@ -154,6 +171,26 @@ export function DashboardPage() {
           ))}
         </div>
       )}
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-xl font-semibold">Calendário de prazos</h2>
+          <p className="text-sm text-[var(--color-muted)]">
+            Tarefas e marcos de todos os seus projetos. Arraste uma tarefa para mudar o prazo.
+          </p>
+        </div>
+        <CalendarView
+          tasks={tasks}
+          milestones={milestones}
+          onMoveDue={async (taskId, due) => {
+            await api(`/api/tasks/${taskId}/`, {
+              method: 'PATCH',
+              body: JSON.stringify({ due_date: due }),
+            })
+            await load()
+          }}
+        />
+      </section>
     </div>
   )
 }

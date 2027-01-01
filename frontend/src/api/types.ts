@@ -37,8 +37,16 @@ export interface Task {
   priority: Priority
   owner: number
   owner_detail: { id: number; username: string; first_name: string }
+  start_date: string | null
   due_date: string | null
   position: number
+  rank: number
+  milestone: number | null
+  milestone_title: string | null
+  column_name: string
+  project_name: string
+  project_category: Category
+  has_schedule_conflict: boolean
   started_at: string | null
   completed_at: string | null
   blocked_by_ids: number[]
@@ -47,6 +55,13 @@ export interface Task {
   checklist_progress: { done: number; total: number }
   created_at: string
   updated_at: string
+}
+
+export interface ProjectMember {
+  id: number
+  username: string
+  first_name: string
+  role: string
 }
 
 export interface Project {
@@ -61,11 +76,26 @@ export interface Project {
   uses_cycles: boolean
   owner: number
   columns: BoardColumn[]
+  members: ProjectMember[]
   progress_percent: number
   task_counts: { total: number; completed: number }
   created_at: string
   updated_at: string
 }
+
+export interface Milestone {
+  id: number
+  project: number
+  project_name: string
+  project_category: Category
+  title: string
+  description: string
+  due_date: string | null
+  completed_at: string | null
+  position: number
+}
+
+export type ProjectView = 'board' | 'list' | 'timeline' | 'calendar'
 
 export interface Metrics {
   total_tasks: number

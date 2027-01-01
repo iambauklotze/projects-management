@@ -1,40 +1,53 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import type { HistoryEntry, Metrics, Paginated, Project, Task } from '../api/types'
+import type { HistoryEntry, Metrics, Milestone, Paginated, Project, ProjectView, Task } from '../api/types'
 import { KanbanBoard } from '../components/kanban/KanbanBoard'
 import { TaskDrawer } from '../components/tasks/TaskDrawer'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
+import { CalendarView } from '../components/views/CalendarView'
+import { TaskListView } from '../components/views/TaskListView'
+import { TimelineView } from '../components/views/TimelineView'
+import { ViewTabs } from '../components/views/ViewTabs'
 import { useProjectSocket } from '../hooks/useProjectSocket'
 import { categoryLabel, formatDateTime, formatHours, statusLabel } from '../lib/labels'
+import { readProjectView, writeProjectView } from '../lib/viewPrefs'
 
 export function ProjectPage() {
   const { projectId } = useParams()
   const id = Number(projectId)
   const [project, setProject] = useState<Project | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
+  const [milestones, setMilestones] = useState<Milestone[]>([])
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
+  const [view, setView] = useState<ProjectView>(() => (id ? readProjectView(id) : 'board'))
 
   const load = useCallback(async () => {
     if (!id) return
-    const [projectData, taskData, metricsData, historyData] = await Promise.all([
+    const [projectData, taskData, milestoneData, metricsData, historyData] = await Promise.all([
       api<Project>(`/api/projects/${id}/`),
-      api<Paginated<Task>>(`/api/tasks/?project=${id}`),
+      api<Paginated<Task>>(`/api/tasks/?project=${id}&page_size=200`),
+      api<Paginated<Milestone>>(`/api/milestones/?project=${id}&page_size=100`),
       api<Metrics>(`/api/projects/${id}/metrics/`),
       api<HistoryEntry[]>(`/api/projects/${id}/history/`),
     ])
     setProject(projectData)
     setTasks(taskData.results)
+    setMilestones(milestoneData.results)
     setMetrics(metricsData)
     setHistory(historyData)
+  }, [id])
+
+  useEffect(() => {
+    if (id) setView(readProjectView(id))
   }, [id])
 
   useEffect(() => {
@@ -71,6 +84,30 @@ export function ProjectPage() {
     } catch {
       setError('Não foi possível criar a tarefa.')
     }
+  }
+
+  async function patchTask(taskId: number, data: Record<string, unknown>) {
+    setError('')
+    try {
+      await api(`/api/tasks/${taskId}/`, { method: 'PATCH', body: JSON.stringify(data) })
+      await load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível atualizar a tarefa.')
+    }
+  }
+
+  async function reorderTasks(orderedIds: number[]) {
+    if (!project) return
+    await api('/api/tasks/reorder/', {
+      method: 'POST',
+      body: JSON.stringify({ project: project.id, ordered_ids: orderedIds }),
+    })
+    await load()
+  }
+
+  function changeView(next: ProjectView) {
+    setView(next)
+    if (id) writeProjectView(id, next)
   }
 
   async function moveTask(taskId: number, columnId: number, position: number) {
@@ -128,7 +165,37 @@ export function ProjectPage() {
         </div>
       ) : null}
 
-      <KanbanBoard columns={project.columns} tasks={tasks} onOpen={(task) => setSelectedId(task.id)} onMove={moveTask} />
+      <ViewTabs value={view} onChange={changeView} />
+
+      {view === 'board' ? (
+        <KanbanBoard columns={project.columns} tasks={tasks} onOpen={(task) => setSelectedId(task.id)} onMove={moveTask} />
+      ) : null}
+      {view === 'list' ? (
+        <TaskListView
+          tasks={tasks}
+          columns={project.columns}
+          members={project.members ?? []}
+          onOpen={(task) => setSelectedId(task.id)}
+          onPatch={(taskId, data) => patchTask(taskId, data)}
+          onReorder={reorderTasks}
+        />
+      ) : null}
+      {view === 'timeline' ? (
+        <TimelineView
+          tasks={tasks}
+          milestones={milestones}
+          onOpen={(task) => setSelectedId(task.id)}
+          onReschedule={(taskId, start, due) => patchTask(taskId, { start_date: start, due_date: due })}
+        />
+      ) : null}
+      {view === 'calendar' ? (
+        <CalendarView
+          tasks={tasks}
+          milestones={milestones}
+          onOpenTask={(task) => setSelectedId(task.id)}
+          onMoveDue={(taskId, due) => patchTask(taskId, { due_date: due })}
+        />
+      ) : null}
 
       <Card className="p-5">
         <h2 className="mb-3 font-semibold">Histórico</h2>

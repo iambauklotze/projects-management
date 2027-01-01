@@ -18,6 +18,7 @@ export function TaskDrawer({
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description)
   const [priority, setPriority] = useState(task.priority)
+  const [startDate, setStartDate] = useState(task.start_date ?? '')
   const [dueDate, setDueDate] = useState(task.due_date ?? '')
   const [blockedBy, setBlockedBy] = useState<number[]>(task.blocked_by_ids)
   const [itemTitle, setItemTitle] = useState('')
@@ -27,6 +28,7 @@ export function TaskDrawer({
     setTitle(task.title)
     setDescription(task.description)
     setPriority(task.priority)
+    setStartDate(task.start_date ?? '')
     setDueDate(task.due_date ?? '')
     setBlockedBy(task.blocked_by_ids)
   }, [task])
@@ -49,6 +51,7 @@ export function TaskDrawer({
           title,
           description,
           priority,
+          start_date: startDate || null,
           due_date: dueDate || null,
           blocked_by_ids: blockedBy,
         }),
@@ -116,6 +119,15 @@ export function TaskDrawer({
                 <option value="high">Alta</option>
                 <option value="urgent">Urgente</option>
               </Select>
+            </div>
+            <div>
+              <Label htmlFor="task-start">Início</Label>
+              <Input
+                id="task-start"
+                type="date"
+                value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+              />
             </div>
             <div>
               <Label htmlFor="task-due">Prazo</Label>

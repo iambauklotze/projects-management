@@ -3,6 +3,7 @@ import { useAuth } from './auth/useAuth'
 import { AppShell } from './components/layout/AppShell'
 import { DashboardPage } from './pages/DashboardPage'
 import { GoalsPage } from './pages/GoalsPage'
+import { LessonsPage } from './pages/LessonsPage'
 import { LoginPage } from './pages/LoginPage'
 import { ProjectPage } from './pages/ProjectPage'
 
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/metas" element={<GoalsPage />} />
         <Route path="/projects/:projectId" element={<ProjectPage />} />
+        <Route path="/projects/:projectId/licoes" element={<LessonsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

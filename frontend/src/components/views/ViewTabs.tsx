@@ -6,6 +6,8 @@ const tabs: Array<{ id: ProjectView; label: string }> = [
   { id: 'timeline', label: 'Linha do tempo' },
   { id: 'calendar', label: 'Calendário' },
   { id: 'health', label: 'Saúde' },
+  { id: 'risks', label: 'Riscos' },
+  { id: 'retro', label: 'Retrospectiva' },
 ]
 
 export function ViewTabs({

@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react'
 
-type Tone = 'neutral' | 'accent' | 'amber' | 'rose' | 'indigo'
+type Tone = 'neutral' | 'accent' | 'amber' | 'rose' | 'indigo' | 'success'
 
 const tones: Record<Tone, string> = {
   neutral: 'bg-[var(--color-line)] text-[var(--color-ink)]',
   accent: 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]',
-  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  rose: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
-  indigo: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200',
+  amber: 'bg-[var(--color-amber-soft)] text-[var(--color-amber)]',
+  rose: 'bg-[var(--color-rose-soft)] text-[var(--color-rose)]',
+  indigo: 'bg-[var(--color-accent-soft)] text-[var(--color-academic)]',
+  success: 'bg-[var(--color-success-soft)] text-[var(--color-success)]',
 }
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>
+    <span className={`inline-flex items-center rounded-[4px] px-1.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>
       {children}
     </span>
   )

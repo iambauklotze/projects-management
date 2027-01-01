@@ -76,8 +76,8 @@ export function GoalsPage() {
   return (
     <div className="animate-rise space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Metas</h1>
-        <p className="mt-1 text-[var(--color-muted)]">
+        <h1 className="heading text-2xl font-semibold">Metas</h1>
+        <p className="mt-1 text-[13px] text-[var(--color-muted)]">
           Objetivos qualitativos e resultados mensuráveis. O progresso sai dos valores ou das entregas ligadas.
         </p>
       </div>
@@ -163,7 +163,7 @@ function ObjectiveCard({
                 {result.progress_mode === 'manual' ? ` · ${result.current_value}/${result.target_value} ${result.unit}` : ' · derivado das entregas'}
               </span>
               <Select
-                className="max-w-44"
+                className="w-40"
                 value={result.confidence}
                 onChange={(event) => void onConfidence(result.id, event.target.value as Confidence)}
               >

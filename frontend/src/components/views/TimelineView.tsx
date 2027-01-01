@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Milestone, Task } from '../../api/types'
-import { addDays, diffDays, parseIso, todayIso } from '../../lib/dates'
+import { addDays, diffDays, formatDate, parseIso, todayIso } from '../../lib/dates'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 
@@ -205,13 +205,13 @@ function TimelineBar({
   return (
     <div className="relative h-11">
       <div
-        className={`absolute top-2 flex h-7 items-center rounded-lg px-2 text-xs text-white dark:text-[#06211e] ${tone}`}
+        className={`absolute top-2 flex h-7 items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-accent-fg)] ${tone}`}
         style={{ left: shownLeft, width: shownWidth }}
         onPointerDown={(event) => onPointerDown('move', event)}
         onPointerMove={onPointerMove}
         onPointerUp={() => void onPointerUp()}
         onDoubleClick={onOpen}
-        title={`${task.title} · ${shownStart} → ${shownDue}${task.has_schedule_conflict ? ' · conflito de dependência' : ''}`}
+        title={`${task.title} · ${formatDate(shownStart, 'numeric')} → ${formatDate(shownDue, 'numeric')}${task.has_schedule_conflict ? ' · conflito de dependência' : ''}`}
       >
         <span
           className="absolute left-0 top-0 h-full w-2 cursor-ew-resize"

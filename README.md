@@ -17,7 +17,7 @@ O Nexo junta o que costuma funcionar na gestão de projetos hoje — fluxo visí
 | API | Python 3.12, Django 5.2 LTS, Django REST Framework |
 | Tempo real | Django Channels. No VPS: Redis. No notebook: camada em memória, um processo só |
 | Banco | PostgreSQL 16 no VPS. SQLite no desenvolvimento local, se `DATABASE_URL` não estiver definido |
-| Interface | React 19, Vite, TypeScript, Tailwind CSS 4 |
+| Interface | React 19, Vite, TypeScript, Tailwind CSS 4. O sistema visual está em [`docs/design-system.md`](docs/design-system.md) |
 | Borda | No VPS, Nginx serve o frontend e encaminha `/api`, `/admin`, `/static` e `/ws` |
 
 Autenticação por sessão (cookie HttpOnly + CSRF). Cada usuário vê só os projetos em que participa. No MVP o participante é o dono; `ProjectMembership` já deixa papéis prontos para depois.

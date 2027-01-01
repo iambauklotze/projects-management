@@ -53,3 +53,43 @@ export function isOverdue(due: string | null, completedAt: string | null): boole
   if (!due || completedAt) return false
   return due < todayIso()
 }
+
+export function formatDate(value: string | null | undefined, style: 'short' | 'numeric' = 'short'): string {
+  if (!value) return '—'
+  const date = parseIso(value.slice(0, 10))
+  if (Number.isNaN(date.getTime())) return '—'
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  if (style === 'numeric') return `${day}/${month}/${date.getFullYear()}`
+  const months = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  return `${day} ${months[date.getMonth()]}`
+}
+
+export function formatDue(value: string | null | undefined, completedAt?: string | null): string {
+  if (!value) return '—'
+  const iso = value.slice(0, 10)
+  const delta = diffDays(todayIso(), iso)
+  if (!completedAt && delta < 0) {
+    const days = Math.abs(delta)
+    return days === 1 ? 'atrasada 1 dia' : `atrasada ${days} dias`
+  }
+  if (delta === 0) return 'hoje'
+  if (delta === 1) return 'amanhã'
+  if (delta === -1) return 'ontem'
+  return formatDate(iso)
+}
+
+export function parsePtBrDate(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+  if (iso) return trimmed
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed)
+  if (!match) return null
+  const day = Number(match[1])
+  const month = Number(match[2])
+  const year = Number(match[3])
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
+  return toIso(date)
+}

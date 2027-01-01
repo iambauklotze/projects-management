@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { X } from 'lucide-react'
 import { api } from '../../api/client'
 import type { Task } from '../../api/types'
 import { Button } from '../ui/Button'
+import { DateField } from '../ui/DateField'
 import { Input, Label, Select, Textarea } from '../ui/Input'
 
 export function TaskDrawer({
@@ -9,11 +11,13 @@ export function TaskDrawer({
   tasks,
   onClose,
   onChanged,
+  onDelete,
 }: {
   task: Task
   tasks: Task[]
   onClose: () => void
   onChanged: () => Promise<void>
+  onDelete?: () => Promise<void>
 }) {
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description)
@@ -82,62 +86,67 @@ export function TaskDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/20" onClick={onClose}>
       <aside
-        className="animate-rise h-full w-full max-w-lg overflow-y-auto border-l border-[var(--color-line)] bg-[var(--color-paper-raised)] p-5 shadow-2xl"
+        className="flex h-full w-full max-w-[min(48rem,100vw)] flex-col overflow-hidden border-l border-[var(--color-line)] bg-[var(--color-paper-raised)] md:flex-row"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Tarefa</h2>
-          <Button variant="ghost" onClick={onClose}>
-            Fechar
-          </Button>
-        </div>
-        <form className="space-y-4" onSubmit={(event) => void save(event)}>
-          <div>
-            <Label htmlFor="task-title">Título</Label>
-            <Input id="task-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+        <form className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-5" onSubmit={(event) => void save(event)}>
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[11px] text-[var(--color-muted)]">NX-{task.id}</p>
+            <button type="button" onClick={onClose} aria-label="Fechar">
+              <X size={16} />
+            </button>
           </div>
+          <Input id="task-title" className="text-lg font-semibold" value={title} onChange={(event) => setTitle(event.target.value)} required />
           <div>
             <Label htmlFor="task-description">Descrição</Label>
-            <Textarea
-              id="task-description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
+            <Textarea id="task-description" value={description} onChange={(event) => setDescription(event.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="task-priority">Prioridade</Label>
-              <Select
-                id="task-priority"
-                value={priority}
-                onChange={(event) => setPriority(event.target.value as Task['priority'])}
-              >
-                <option value="low">Baixa</option>
-                <option value="medium">Média</option>
-                <option value="high">Alta</option>
-                <option value="urgent">Urgente</option>
-              </Select>
+          <section>
+            <h3 className="mb-2 text-[13px] font-medium">Definição de pronto</h3>
+            <ul className="space-y-1.5">
+              {task.checklist_items.map((item) => (
+                <li key={item.id} className="flex items-center gap-2 text-[13px]">
+                  <input type="checkbox" checked={item.is_done} onChange={(event) => void toggleItem(item.id, event.target.checked)} />
+                  <span className={item.is_done ? 'text-[var(--color-muted)] line-through' : ''}>{item.title}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 flex gap-2">
+              <Input value={itemTitle} onChange={(event) => setItemTitle(event.target.value)} placeholder="Novo item" />
+              <Button type="button" variant="secondary" onClick={(event) => void addItem(event as unknown as FormEvent)}>
+                Adicionar
+              </Button>
             </div>
-            <div>
-              <Label htmlFor="task-start">Início</Label>
-              <Input
-                id="task-start"
-                type="date"
-                value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="task-due">Prazo</Label>
-              <Input
-                id="task-due"
-                type="date"
-                value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
-              />
-            </div>
+          </section>
+          {error ? <p className="text-[13px] text-[var(--color-rose)]">{error}</p> : null}
+          <div className="mt-auto flex gap-2">
+            <Button type="submit">Salvar</Button>
+            {onDelete ? (
+              <Button type="button" variant="danger" onClick={() => void onDelete()}>
+                Excluir
+              </Button>
+            ) : null}
+          </div>
+        </form>
+        <div className="w-full min-w-0 shrink-0 space-y-3 overflow-x-hidden overflow-y-auto border-t border-[var(--color-line)] p-4 md:w-72 md:border-l md:border-t-0">
+          <div>
+            <Label htmlFor="task-priority">Prioridade</Label>
+            <Select id="task-priority" value={priority} onChange={(event) => setPriority(event.target.value as Task['priority'])}>
+              <option value="low">Baixa</option>
+              <option value="medium">Média</option>
+              <option value="high">Alta</option>
+              <option value="urgent">Urgente</option>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="task-start">Início</Label>
+            <DateField id="task-start" value={startDate} onChange={setStartDate} />
+          </div>
+          <div>
+            <Label htmlFor="task-due">Prazo</Label>
+            <DateField id="task-due" value={dueDate} onChange={setDueDate} />
           </div>
           <div>
             <Label htmlFor="task-blockers">Bloqueada por</Label>
@@ -146,9 +155,7 @@ export function TaskDrawer({
               multiple
               className="min-h-24"
               value={blockedBy.map(String)}
-              onChange={(event) =>
-                setBlockedBy(Array.from(event.target.selectedOptions).map((option) => Number(option.value)))
-              }
+              onChange={(event) => setBlockedBy(Array.from(event.target.selectedOptions).map((option) => Number(option.value)))}
             >
               {tasks
                 .filter((item) => item.id !== task.id)
@@ -159,35 +166,11 @@ export function TaskDrawer({
                 ))}
             </Select>
           </div>
-          {error ? <p className="text-sm text-[var(--color-rose)]">{error}</p> : null}
-          <Button type="submit">Salvar</Button>
-        </form>
-
-        <section className="mt-8">
-          <h3 className="mb-3 font-medium">Checklist / definição de pronto</h3>
-          <ul className="space-y-2">
-            {task.checklist_items.map((item) => (
-              <li key={item.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={item.is_done}
-                  onChange={(event) => void toggleItem(item.id, event.target.checked)}
-                />
-                <span className={item.is_done ? 'text-[var(--color-muted)] line-through' : ''}>{item.title}</span>
-              </li>
-            ))}
-          </ul>
-          <form className="mt-3 flex gap-2" onSubmit={(event) => void addItem(event)}>
-            <Input
-              value={itemTitle}
-              onChange={(event) => setItemTitle(event.target.value)}
-              placeholder="Novo item"
-            />
-            <Button type="submit" variant="secondary">
-              Adicionar
-            </Button>
-          </form>
-        </section>
+          <div>
+            <p className="mb-1 text-[12px] font-medium text-[var(--color-muted)]">Responsável</p>
+            <p className="text-[13px]">{task.owner_detail.first_name || task.owner_detail.username}</p>
+          </div>
+        </div>
       </aside>
     </div>
   )

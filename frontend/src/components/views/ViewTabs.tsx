@@ -18,16 +18,16 @@ export function ViewTabs({
   onChange: (view: ProjectView) => void
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Visões do projeto">
+    <div className="flex flex-wrap gap-1 border-b border-[var(--color-line)]" role="tablist" aria-label="Visões do projeto">
       {tabs.map((tab) => (
         <button
           key={tab.id}
           role="tab"
           aria-selected={value === tab.id}
-          className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+          className={`-mb-px border-b-2 px-2.5 py-2 text-[13px] transition duration-150 ${
             value === tab.id
-              ? 'bg-[var(--color-accent)] text-white dark:text-[#06211e]'
-              : 'border border-[var(--color-line)] bg-[var(--color-paper-raised)] text-[var(--color-ink)]'
+              ? 'border-[var(--color-accent)] font-medium text-[var(--color-ink)]'
+              : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]'
           }`}
           onClick={() => onChange(tab.id)}
         >

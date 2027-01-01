@@ -13,51 +13,143 @@ O Nexo junta o que costuma funcionar na gestão de projetos hoje — fluxo visí
 | Camada | Tecnologia |
 | --- | --- |
 | API | Python 3.12, Django 5.2 LTS, Django REST Framework |
-| Tempo real | Django Channels + Redis, ASGI (Daphne em dev; Gunicorn com workers Uvicorn em produção) |
-| Banco | PostgreSQL 16 |
+| Tempo real | Django Channels. No VPS: Redis. No notebook: camada em memória, um processo só |
+| Banco | PostgreSQL 16 no VPS. SQLite no desenvolvimento local, se `DATABASE_URL` não estiver definido |
 | Interface | React 19, Vite, TypeScript, Tailwind CSS 4 |
-| Borda | Nginx serve o frontend e encaminha `/api`, `/admin`, `/static` e `/ws` |
+| Borda | No VPS, Nginx serve o frontend e encaminha `/api`, `/admin`, `/static` e `/ws` |
 
 Autenticação por sessão (cookie HttpOnly + CSRF). Cada usuário vê só os projetos em que participa. No MVP o participante é o dono; `ProjectMembership` já deixa papéis prontos para depois.
 
 ```
-navegador → nginx (prod) ou Vite (dev)
+navegador → Vite (local) ou nginx (VPS)
               ├─ /api, /admin, /static → Django
-              └─ /ws/projects/<id>/ → Channels (Redis)
-PostgreSQL ← Django
+              └─ /ws/projects/<id>/ → Channels
+PostgreSQL (VPS) ou SQLite (local) ← Django
 ```
 
-## Como rodar com Docker
+Docker fica reservado ao deploy no VPS. No notebook, rode backend e frontend direto no sistema.
 
-Pré-requisitos: Docker e Docker Compose.
+## Rodar sem Docker (WSL2 Ubuntu)
+
+O ambiente local previsto é o WSL2 com Ubuntu. O projeto fica em `~/programming/projects` dentro do WSL. Use o terminal bash do Ubuntu, não o PowerShell.
+
+Pacotes do sistema:
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip
+python3 --version   # 3.12 ou superior
+```
+
+O frontend precisa de Node.js 22 ou superior (`node --version`). O `nodejs` do apt do Ubuntu costuma ser antigo demais para o Vite 8. Instale o Node 22 LTS, por exemplo com o repositório NodeSource ou com `nvm`.
+
+Na pasta do repositório:
 
 ```bash
 cp .env.example .env
-# Ajuste senhas e DJANGO_SECRET_KEY no .env
-docker compose up --build
 ```
 
-- Interface: http://localhost:5173
-- API: http://localhost:8000/api/health/
-- Admin: http://localhost:8000/admin/
+Abra o `.env` e confira:
 
-O backend aplica migrações e cria o usuário inicial definido em `DJANGO_SUPERUSER_*`. Com o `.env.example`, entre com usuário `luiz` e a senha que você colocou em `DJANGO_SUPERUSER_PASSWORD`.
+- `DJANGO_DEBUG=true`
+- `DATABASE_URL` e `REDIS_URL` comentados ou vazios (assim o backend usa SQLite e Channels em memória)
 
-Para parar: `docker compose down`. Os dados do Postgres ficam no volume `postgres_data`.
-
-## Testes
-
-Backend (API, permissões, login e WebSocket):
+### Backend
 
 ```bash
 cd backend
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+O `runserver` sobe HTTP e WebSocket no mesmo processo, porque o Daphne está instalado. Alternativa equivalente:
+
+```bash
+daphne -b 127.0.0.1 -p 8000 config.asgi:application
+```
+
+Deixe esse terminal aberto. A API fica em http://127.0.0.1:8000/api/health/.
+
+### Frontend
+
+Em outro terminal bash, na pasta do repositório:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Abra http://localhost:5173 no navegador do Windows. O Vite encaminha `/api` e `/ws` para http://127.0.0.1:8000. No WSL2, `localhost` do Windows costuma alcançar o serviço que escuta no Ubuntu.
+
+### Usuário de teste (somente local)
+
+`python manage.py seed_demo` só funciona com `DJANGO_DEBUG=true`. Ele é idempotente: pode rodar de novo sem duplicar o projeto.
+
+- Usuário: `teste`
+- Senha: `teste-nexo-123`
+
+Esse usuário é marcado com o nome `TESTE` e cria o projeto `[TESTE] Projeto demo`. Não use essas credenciais no VPS.
+
+### Usuário real
+
+No WSL, com o ambiente virtual ativo:
+
+```bash
+cd backend
+source .venv/bin/activate
+python manage.py createsuperuser
+```
+
+No VPS, depois do deploy:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backend python manage.py createsuperuser
+```
+
+### Remover o usuário de teste
+
+Depois de criar o usuário real, apague o de teste. No admin (http://127.0.0.1:8000/admin/) ou no shell:
+
+```bash
+python manage.py shell -c "from django.contrib.auth import get_user_model; get_user_model().objects.filter(username='teste').delete()"
+```
+
+No VPS o `seed_demo` recusa rodar, porque `DJANGO_DEBUG=false`.
+
+Nota opcional: no Windows nativo os mesmos passos valem, mas o venv ativa com `.\.venv\Scripts\Activate.ps1` e a cópia do `.env` é `Copy-Item .env.example .env`. O caminho suportado neste projeto é o WSL2.
+
+## Docker no VPS
+
+Pré-requisitos no servidor: Docker e Docker Compose.
+
+```bash
+cp .env.example .env
+# Ajuste senhas, DJANGO_SECRET_KEY e DJANGO_DEBUG=false
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+O Compose injeta `DATABASE_URL` e `REDIS_URL` apontando para os serviços `db` e `redis`. O arquivo `.env` de produção precisa de `POSTGRES_PASSWORD` forte.
+
+O Nginx escuta a porta 80. Coloque HTTPS na frente (Let’s Encrypt) e só então ligue `DJANGO_SECURE_SSL=true`.
+
+Atualizar: `git pull` e `docker compose -f docker-compose.prod.yml up --build -d`.
+
+## Testes
+
+Backend (API, permissões, login, WebSocket e seed):
+
+```bash
+cd backend
+source .venv/bin/activate
 pytest
 ```
 
-Os testes usam SQLite e canais em memória; o app em si usa PostgreSQL e Redis.
+Os testes usam SQLite em memória e canais em memória.
 
 Frontend:
 
@@ -80,16 +172,9 @@ O alvo é o seu próprio servidor com Docker, não uma hospedagem da Grok Build.
    - `DJANGO_ALLOWED_HOSTS` com o domínio
    - `DJANGO_CSRF_TRUSTED_ORIGINS` e, se precisar, CORS com `https://seu-dominio`
    - `DJANGO_SECURE_SSL=true` quando houver HTTPS (recomendado atrás de Caddy, Traefik ou Nginx com certificado)
-   - senhas fortes para Postgres e para o usuário inicial
-3. Suba a pilha de produção:
-
-```bash
-docker compose -f docker-compose.prod.yml up --build -d
-```
-
-O Nginx escuta a porta 80, serve o frontend compilado e faz proxy de `/api` e `/ws`. Coloque HTTPS na frente (Let’s Encrypt) e só então ligue `DJANGO_SECURE_SSL`.
-
-Atualizar: `git pull` e `docker compose -f docker-compose.prod.yml up --build -d`.
+   - senha forte para o Postgres
+3. Suba a pilha de produção com o comando da seção anterior.
+4. Crie o usuário real com `createsuperuser` via `docker compose exec`.
 
 ## O que este marco já faz
 
@@ -100,6 +185,7 @@ Atualizar: `git pull` e `docker compose -f docker-compose.prod.yml up --build -d
 - Histórico do projeto e métricas de fluxo (progresso, lead time, cycle time, throughput)
 - API REST com CRUD, filtros e Django Admin
 - Trilha de auditoria somente leitura
+- Modo local sem Docker (SQLite + Channels em memória) e modo VPS com Postgres + Redis
 
 ## Próximos passos
 

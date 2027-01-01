@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Milestone, Task } from '../../api/types'
-import { addDays, diffDays, parseIso, todayIso } from '../../lib/dates'
+import { addDays, diffDays, formatDate, parseIso, todayIso } from '../../lib/dates'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 
@@ -211,7 +211,7 @@ function TimelineBar({
         onPointerMove={onPointerMove}
         onPointerUp={() => void onPointerUp()}
         onDoubleClick={onOpen}
-        title={`${task.title} · ${shownStart} → ${shownDue}${task.has_schedule_conflict ? ' · conflito de dependência' : ''}`}
+        title={`${task.title} · ${formatDate(shownStart, 'numeric')} → ${formatDate(shownDue, 'numeric')}${task.has_schedule_conflict ? ' · conflito de dependência' : ''}`}
       >
         <span
           className="absolute left-0 top-0 h-full w-2 cursor-ew-resize"

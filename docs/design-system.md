@@ -28,7 +28,9 @@ As combinações de texto e fundo foram escolhidas para contraste AA nos dois te
 
 ## Componentes
 
-- `Button`, `Input`, `Select`, `Badge`, `Card` em `frontend/src/components/ui`.
+- `Button`, `Input`, `Select`, `DateField`, `Badge`, `Card` em `frontend/src/components/ui`.
+- Datas aparecem em pt-BR (`09 jan` ou `09/01/2027`). Prazos próximos usam `hoje`, `amanhã` ou `atrasada 2 dias`.
+- Duração sem dado útil aparece como `—`, com dica no hover. Acima de 24 h, o texto usa dias, por exemplo `2,5 dias`.
 - `EmptyState`, `Skeleton` e `Toast` cobrem vazio, carregamento e confirmação com desfazer.
 - Ícones: Lucide. Sem emoji como ícone.
 - Raio: 6px em controles, 8px em painéis.

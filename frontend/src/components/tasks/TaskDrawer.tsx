@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { api } from '../../api/client'
 import type { Task } from '../../api/types'
 import { Button } from '../ui/Button'
+import { DateField } from '../ui/DateField'
 import { Input, Label, Select, Textarea } from '../ui/Input'
 
 export function TaskDrawer({
@@ -141,11 +142,11 @@ export function TaskDrawer({
           </div>
           <div>
             <Label htmlFor="task-start">Início</Label>
-            <Input id="task-start" className="min-w-0" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+            <DateField id="task-start" value={startDate} onChange={setStartDate} />
           </div>
           <div>
             <Label htmlFor="task-due">Prazo</Label>
-            <Input id="task-due" className="min-w-0" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+            <DateField id="task-due" value={dueDate} onChange={setDueDate} />
           </div>
           <div>
             <Label htmlFor="task-blockers">Bloqueada por</Label>

@@ -19,7 +19,8 @@ import { TaskListView } from '../components/views/TaskListView'
 import { TimelineView } from '../components/views/TimelineView'
 import { ViewTabs } from '../components/views/ViewTabs'
 import { useProjectSocket } from '../hooks/useProjectSocket'
-import { categoryLabel, formatDateTime, formatHours, statusLabel } from '../lib/labels'
+import { categoryLabel, formatDateTime, formatDuration, statusLabel } from '../lib/labels'
+import { Select } from '../components/ui/Input'
 import { readProjectView, writeProjectView } from '../lib/viewPrefs'
 
 export function ProjectPage() {
@@ -247,20 +248,20 @@ export function ProjectPage() {
 
       {metrics ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <Metric label="Progresso" value={`${metrics.progress_percent}%`} />
-          <Metric label="Lead time" value={formatHours(metrics.lead_time_hours)} />
-          <Metric label="Cycle time" value={formatHours(metrics.cycle_time_hours)} />
-          <Metric label="Throughput 14d" value={String(metrics.throughput_14d)} />
-          <Metric label="Bloqueadas" value={String(metrics.blocked_tasks)} />
+          <Metric label="Progresso" text={`${metrics.progress_percent}%`} />
+          <Metric label="Lead time" {...formatDuration(metrics.lead_time_hours)} />
+          <Metric label="Cycle time" {...formatDuration(metrics.cycle_time_hours)} />
+          <Metric label="Throughput 14d" text={String(metrics.throughput_14d)} />
+          <Metric label="Bloqueadas" text={String(metrics.blocked_tasks)} />
         </div>
       ) : null}
 
       {project.uses_cycles ? (
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <label className="text-sm font-medium" htmlFor="cycle-filter">Ciclo</label>
-          <select
+          <Select
             id="cycle-filter"
-            className="h-8 rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] px-2 text-[13px]"
+            className="w-56"
             value={cycleFilter}
             onChange={(event) => setCycleFilter(event.target.value)}
           >
@@ -270,7 +271,7 @@ export function ProjectPage() {
                 {cycle.name} · {cycle.status === 'active' ? 'ativo' : cycle.status === 'closed' ? 'encerrado' : 'planejado'}
               </option>
             ))}
-          </select>
+          </Select>
           {cycles.find((cycle) => cycle.status === 'active') ? (
             <Button
               variant="secondary"
@@ -427,11 +428,11 @@ export function ProjectPage() {
   )
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, text, hint }: { label: string; text?: string; hint?: string; value?: string }) {
   return (
-    <Card className="p-4">
+    <Card className="p-4" title={hint}>
       <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{label}</p>
-      <p className="tabular mt-1 text-lg font-medium">{value}</p>
+      <p className="tabular mt-1 text-lg font-medium">{text}</p>
     </Card>
   )
 }

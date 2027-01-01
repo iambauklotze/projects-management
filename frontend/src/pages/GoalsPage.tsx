@@ -163,7 +163,7 @@ function ObjectiveCard({
                 {result.progress_mode === 'manual' ? ` · ${result.current_value}/${result.target_value} ${result.unit}` : ' · derivado das entregas'}
               </span>
               <Select
-                className="max-w-44"
+                className="w-40"
                 value={result.confidence}
                 onChange={(event) => void onConfidence(result.id, event.target.value as Confidence)}
               >

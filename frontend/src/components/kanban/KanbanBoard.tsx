@@ -10,6 +10,7 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { BoardColumn, Task } from '../../api/types'
+import { formatDue } from '../../lib/dates'
 import { priorityLabel } from '../../lib/labels'
 import { Badge } from '../ui/Badge'
 
@@ -48,7 +49,7 @@ function TaskCard({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }
             Checklist {task.checklist_progress.done}/{task.checklist_progress.total}
           </span>
         ) : null}
-        {task.due_date ? <span>Prazo {task.due_date}</span> : null}
+        {task.due_date ? <span>Prazo {formatDue(task.due_date, task.completed_at)}</span> : null}
       </div>
     </button>
   )

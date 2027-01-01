@@ -1,5 +1,6 @@
 import type { ProjectHealth } from '../../api/types'
-import { formatHours } from '../../lib/labels'
+import { formatDate } from '../../lib/dates'
+import { formatDuration } from '../../lib/labels'
 import { confidenceLabel, healthLabel, healthTone } from '../../lib/health'
 import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
@@ -18,8 +19,10 @@ export function HealthPanel({ health }: { health: ProjectHealth }) {
           </span>
         </div>
         <p className="mt-2 text-sm text-[var(--color-muted)]">
-          Progresso {health.progress_percent}% · lead time {formatHours(health.metrics.lead_time_hours)} · cycle time{' '}
-          {formatHours(health.metrics.cycle_time_hours)}
+          Progresso {health.progress_percent}% · lead time{' '}
+          <span title={formatDuration(health.metrics.lead_time_hours).hint}>{formatDuration(health.metrics.lead_time_hours).text}</span>
+          {' · '}cycle time{' '}
+          <span title={formatDuration(health.metrics.cycle_time_hours).hint}>{formatDuration(health.metrics.cycle_time_hours).text}</span>
         </p>
         {health.reasons.length ? (
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
@@ -70,7 +73,7 @@ export function HealthPanel({ health }: { health: ProjectHealth }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <ListCard title="Atrasadas" items={health.overdue_tasks.map((item) => `${item.title} · ${item.due_date}`)} />
+        <ListCard title="Atrasadas" items={health.overdue_tasks.map((item) => `${item.title} · ${formatDate(item.due_date)}`)} />
         <ListCard
           title="Bloqueadas e conflitos"
           items={[
@@ -78,7 +81,7 @@ export function HealthPanel({ health }: { health: ProjectHealth }) {
             ...health.dependency_conflicts.map((item) => `${item.title} · conflito`),
           ]}
         />
-        <ListCard title="Próximos prazos" items={health.upcoming_deadlines.map((item) => `${item.title} · ${item.due_date}`)} />
+        <ListCard title="Próximos prazos" items={health.upcoming_deadlines.map((item) => `${item.title} · ${formatDate(item.due_date)}`)} />
       </div>
 
       <Card className="p-4">
@@ -86,7 +89,7 @@ export function HealthPanel({ health }: { health: ProjectHealth }) {
         <ul className="space-y-2 text-sm">
           {health.milestones.map((item) => (
             <li key={`m-${item.id}`}>
-              {item.title} · {item.completed ? 'concluído' : item.slipped ? 'atrasado' : item.due_date || 'sem prazo'}
+              {item.title} · {item.completed ? 'concluído' : item.slipped ? 'atrasado' : item.due_date ? formatDate(item.due_date) : 'sem prazo'}
             </li>
           ))}
           {health.key_results.map((item) => (

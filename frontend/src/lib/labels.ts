@@ -22,9 +22,25 @@ export const priorityLabel: Record<Priority, string> = {
 }
 
 export function formatHours(value: number | null): string {
-  if (value === null) return '—'
-  if (value < 24) return `${value.toLocaleString('pt-BR')} h`
-  return `${(value / 24).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} d`
+  return formatDuration(value).text
+}
+
+export function formatDuration(value: number | null): { text: string; hint?: string } {
+  if (value === null) {
+    return { text: '—', hint: 'Ainda não há tarefas concluídas para medir esta duração.' }
+  }
+  if (value <= 0) {
+    return { text: '—', hint: 'A duração medida ainda é menor que uma hora, então não há um valor útil para mostrar.' }
+  }
+  if (value < 1) {
+    return { text: `${Math.max(1, Math.round(value * 60)).toLocaleString('pt-BR')} min` }
+  }
+  if (value < 24) {
+    return { text: `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h` }
+  }
+  const days = value / 24
+  const label = days === 1 ? 'dia' : 'dias'
+  return { text: `${days.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${label}` }
 }
 
 export function formatDateTime(value: string): string {

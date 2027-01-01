@@ -6,13 +6,15 @@ Este documento registra o que o Nexo escolhe manter, o que evita e por quê. A f
 
 **Híbrido e flexível.** Cada projeto pode viver em fluxo contínuo (Kanban) e, se fizer sentido, ligar ciclos curtos. Não há um ritual obrigatório.
 
-**Kanban com fluxo explícito.** O trabalho anda por colunas visíveis. O limite de WIP existe para proteger o foco, não para burocratizar.
+**Kanban com fluxo explícito.** O trabalho anda por colunas visíveis. O limite de WIP existe para proteger o foco, não para burocratizar. O quadro é uma visão, não o produto inteiro.
 
-**Backlog priorizado.** Tarefas têm prioridade simples (baixa a urgente) e uma ordem no quadro. O importante aparece primeiro.
+**Várias visões, os mesmos dados.** Lista priorizada, linha do tempo e calendário leem as mesmas tarefas. Não há cópia nem quadro paralelo.
+
+**Backlog priorizado.** Tarefas têm prioridade simples (baixa a urgente) e uma ordem (`rank`) na lista. O importante aparece primeiro.
 
 **Objetivos e marcos.** Projetos podem se ligar a um objetivo no estilo OKR e a marcos de entrega. O progresso olha para resultado, não para volume de atividade.
 
-**Dependências e bloqueios visíveis.** Uma tarefa pode depender de outra. O bloqueio aparece no cartão e nas métricas.
+**Dependências e bloqueios visíveis.** Uma tarefa pode depender de outra. O bloqueio aparece no cartão, na lista, na linha do tempo e nas métricas. Conflito de agenda (começar antes do bloqueio terminar) também fica visível.
 
 **Métricas de fluxo a partir de dados reais.** Lead time, cycle time, throughput e percentual de progresso saem dos timestamps das tarefas (`created_at`, `started_at`, `completed_at`). Ninguém preenche um relatório de status à mão.
 

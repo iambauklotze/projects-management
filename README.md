@@ -66,6 +66,13 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
+Se o projeto já existia de uma versão anterior, rode `migrate` de novo: a migração `0002` acrescenta início e ordem do backlog. O `seed_demo` pode ser executado outra vez para preencher datas, marco e dependência nos dados de teste.
+
+```bash
+python manage.py migrate
+python manage.py seed_demo
+```
+
 O `runserver` sobe HTTP e WebSocket no mesmo processo, porque o Daphne está instalado. Alternativa equivalente:
 
 ```bash
@@ -181,6 +188,8 @@ O alvo é o seu próprio servidor com Docker, não uma hospedagem da Grok Build.
 - Login com limite de tentativas
 - Painel de projetos com filtro por categoria e barra de progresso
 - Quadro Kanban com arrastar e soltar, limite de WIP e atualização ao vivo
+- Visões Lista, Linha do tempo e Calendário sobre as mesmas tarefas, com a última visão lembrada por projeto
+- Calendário de prazos no painel, com todos os projetos
 - Detalhe da tarefa com checklist e dependências
 - Histórico do projeto e métricas de fluxo (progresso, lead time, cycle time, throughput)
 - API REST com CRUD, filtros e Django Admin

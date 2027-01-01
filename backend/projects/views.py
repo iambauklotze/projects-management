@@ -7,11 +7,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .filters import MilestoneFilter, ProjectFilter, TaskFilter
+from .health import project_health
 from .metrics import project_metrics
 from .models import (
     BoardColumn,
     ChecklistItem,
     Cycle,
+    KeyResult,
     Milestone,
     Objective,
     Project,
@@ -26,6 +28,7 @@ from .serializers import (
     ChecklistItemSerializer,
     CycleSerializer,
     HistoryEntrySerializer,
+    KeyResultSerializer,
     MilestoneSerializer,
     ObjectiveSerializer,
     ProjectSerializer,
@@ -55,10 +58,22 @@ class ObjectiveViewSet(viewsets.ModelViewSet):
     ordering_fields = ("updated_at", "target_date", "title")
 
     def get_queryset(self):
-        return Objective.objects.filter(owner=self.request.user)
+        return Objective.objects.filter(owner=self.request.user).prefetch_related(
+            "key_results", "linked_projects"
+        )
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        objective = serializer.save(owner=self.request.user)
+        self._broadcast(objective)
+
+    def perform_update(self, serializer):
+        objective = serializer.save()
+        self._broadcast(objective)
+
+    def _broadcast(self, objective):
+        payload = ObjectiveSerializer(objective, context={"request": self.request}).data
+        for project_id in objective.linked_projects.values_list("id", flat=True):
+            broadcast_project_event(project_id, "objective.updated", payload)
 
 
 class ProjectViewSet(viewsets.ModelViewSet):
@@ -92,6 +107,30 @@ class ProjectViewSet(viewsets.ModelViewSet):
     def metrics(self, request, pk=None):
         project = self.get_object()
         return Response(project_metrics(project))
+
+    @action(detail=True, methods=["get"])
+    def health(self, request, pk=None):
+        project = self.get_object()
+        return Response(project_health(project))
+
+    @action(detail=False, methods=["get"], url_path="health-summary")
+    def health_summary(self, request):
+        projects = self.get_queryset()
+        items = []
+        for project in projects:
+            health = project_health(project)
+            items.append(
+                {
+                    "id": project.id,
+                    "name": project.name,
+                    "category": project.category,
+                    "status": health["status"],
+                    "progress_percent": health["progress_percent"],
+                    "reasons": health["reasons"],
+                    "rule": health["rule"],
+                }
+            )
+        return Response(items)
 
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):
@@ -262,6 +301,50 @@ class TaskViewSet(NestedProjectViewSet):
         payload = TaskSerializer(refreshed, many=True).data
         broadcast_project_event(project.id, "task.reordered", {"project": project.id})
         return Response(payload)
+
+
+class KeyResultViewSet(viewsets.ModelViewSet):
+    serializer_class = KeyResultSerializer
+    filterset_fields = ("objective", "confidence")
+
+    def get_queryset(self):
+        return KeyResult.objects.filter(objective__owner=self.request.user).prefetch_related(
+            "tasks", "milestones"
+        )
+
+    def perform_create(self, serializer):
+        key_result = serializer.save()
+        self._broadcast(key_result)
+
+    def perform_update(self, serializer):
+        key_result = serializer.save()
+        self._broadcast(key_result)
+
+    def _broadcast(self, key_result):
+        payload = KeyResultSerializer(key_result, context={"request": self.request}).data
+        for project_id in key_result.objective.linked_projects.values_list("id", flat=True):
+            broadcast_project_event(project_id, "key_result.updated", payload)
+
+    @action(detail=True, methods=["get"])
+    def history(self, request, pk=None):
+        key_result = self.get_object()
+        entries = []
+        for record in key_result.history.select_related("history_user")[:40]:
+            previous = record.prev_record
+            summary = "atualizou o resultado-chave"
+            if record.history_type == "+":
+                summary = "criou o resultado-chave"
+            elif previous and previous.confidence != record.confidence:
+                summary = f"mudou a confiança para {record.get_confidence_display()}"
+            entries.append(
+                {
+                    "history_date": record.history_date,
+                    "history_user": record.history_user.username if record.history_user else None,
+                    "confidence": record.confidence,
+                    "summary": summary,
+                }
+            )
+        return Response(entries)
 
 
 class ChecklistItemViewSet(viewsets.ModelViewSet):

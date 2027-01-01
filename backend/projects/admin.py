@@ -6,6 +6,7 @@ from .models import (
     ChecklistItem,
     Cycle,
     Milestone,
+    KeyResult,
     Objective,
     Project,
     ProjectMembership,
@@ -42,7 +43,13 @@ class TaskAdmin(SimpleHistoryAdmin):
 
 @admin.register(Objective)
 class ObjectiveAdmin(SimpleHistoryAdmin):
-    list_display = ("title", "owner", "status", "target_date")
+    list_display = ("title", "owner", "status", "start_date", "target_date")
+    filter_horizontal = ("linked_projects",)
+
+
+@admin.register(KeyResult)
+class KeyResultAdmin(SimpleHistoryAdmin):
+    list_display = ("title", "objective", "progress_mode", "confidence", "current_value", "target_value")
 
 
 @admin.register(Milestone)

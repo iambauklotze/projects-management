@@ -7,6 +7,7 @@ from .models import (
     ChecklistItem,
     Cycle,
     Milestone,
+    KeyResult,
     Objective,
     Project,
     Retrospective,
@@ -24,7 +25,49 @@ class UserSummarySerializer(serializers.ModelSerializer):
         fields = ("id", "username", "first_name")
 
 
+class KeyResultSerializer(serializers.ModelSerializer):
+    progress_percent = serializers.SerializerMethodField()
+
+    class Meta:
+        model = KeyResult
+        fields = (
+            "id",
+            "objective",
+            "title",
+            "unit",
+            "start_value",
+            "target_value",
+            "current_value",
+            "progress_mode",
+            "confidence",
+            "progress_percent",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("created_at", "updated_at")
+
+    def get_progress_percent(self, obj: KeyResult) -> float:
+        from .okr import key_result_progress
+
+        return key_result_progress(obj)
+
+    def validate_objective(self, objective: Objective) -> Objective:
+        request = self.context["request"]
+        if objective.owner_id != request.user.id:
+            raise serializers.ValidationError("Você não pode alterar este objetivo.")
+        return objective
+
+
 class ObjectiveSerializer(serializers.ModelSerializer):
+    project_ids = serializers.PrimaryKeyRelatedField(
+        source="linked_projects",
+        many=True,
+        queryset=Project.objects.all(),
+        required=False,
+    )
+    key_results = KeyResultSerializer(many=True, read_only=True)
+    progress_percent = serializers.SerializerMethodField()
+
     class Meta:
         model = Objective
         fields = (
@@ -32,11 +75,40 @@ class ObjectiveSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "status",
+            "start_date",
             "target_date",
+            "project_ids",
+            "key_results",
+            "progress_percent",
             "created_at",
             "updated_at",
         )
         read_only_fields = ("created_at", "updated_at")
+
+    def get_progress_percent(self, obj: Objective) -> float:
+        from .okr import objective_progress
+
+        return objective_progress(obj)
+
+    def validate_project_ids(self, projects):
+        request = self.context["request"]
+        for project in projects:
+            if not project.memberships.filter(user=request.user).exists():
+                raise serializers.ValidationError("Você só pode ligar projetos seus.")
+        return projects
+
+    def create(self, validated_data):
+        projects = validated_data.pop("linked_projects", [])
+        objective = super().create(validated_data)
+        objective.linked_projects.set(projects)
+        return objective
+
+    def update(self, instance, validated_data):
+        projects = validated_data.pop("linked_projects", None)
+        objective = super().update(instance, validated_data)
+        if projects is not None:
+            objective.linked_projects.set(projects)
+        return objective
 
 
 class BoardColumnSerializer(serializers.ModelSerializer):
@@ -79,6 +151,7 @@ class MilestoneSerializer(serializers.ModelSerializer):
             "due_date",
             "completed_at",
             "position",
+            "key_result",
             "created_at",
             "updated_at",
         )
@@ -176,6 +249,7 @@ class TaskSerializer(serializers.ModelSerializer):
             "cycle",
             "milestone",
             "milestone_title",
+            "key_result",
             "started_at",
             "completed_at",
             "blocked_by_ids",

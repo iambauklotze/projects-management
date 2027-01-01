@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from datetime import timedelta
 
-from projects.models import ChecklistItem, Milestone, Project, Task
+from projects.models import ChecklistItem, KeyResult, Milestone, Objective, Project, Task
 
 DEMO_USERNAME = "teste"
 DEMO_PASSWORD = "teste-nexo-123"
@@ -183,11 +183,58 @@ class Command(BaseCommand):
         academic_task.start_date = today
         academic_task.due_date = today + timedelta(days=3)
         academic_task.save(update_fields=["start_date", "due_date", "updated_at"])
-        Milestone.objects.get_or_create(
+        qualification, _ = Milestone.objects.get_or_create(
             project=academic,
             title="Qualificação",
             defaults={"due_date": today + timedelta(days=18), "position": 0},
         )
+
+        objective, _ = Objective.objects.get_or_create(
+            owner=user,
+            title="[TESTE] Entregar com folga neste período",
+            defaults={
+                "description": "Meta de demonstração ligada aos dois projetos de teste.",
+                "status": Objective.Status.ACTIVE,
+                "start_date": today - timedelta(days=14),
+                "target_date": today + timedelta(days=45),
+            },
+        )
+        objective.linked_projects.set([project, academic])
+        derived, _ = KeyResult.objects.get_or_create(
+            objective=objective,
+            title="Concluir as entregas ligadas",
+            defaults={
+                "progress_mode": KeyResult.ProgressMode.DERIVED,
+                "confidence": KeyResult.Confidence.AT_RISK,
+                "unit": "%",
+            },
+        )
+        derived.progress_mode = KeyResult.ProgressMode.DERIVED
+        derived.confidence = KeyResult.Confidence.AT_RISK
+        derived.save()
+        manual, _ = KeyResult.objects.get_or_create(
+            objective=objective,
+            title="Horas de escrita profunda",
+            defaults={
+                "unit": "h",
+                "start_value": 0,
+                "target_value": 20,
+                "current_value": 6,
+                "progress_mode": KeyResult.ProgressMode.MANUAL,
+                "confidence": KeyResult.Confidence.ON_TRACK,
+            },
+        )
+        Task.objects.filter(project=project, title="Montar o quadro do projeto real").update(
+            key_result=derived
+        )
+        academic_task.key_result = derived
+        academic_task.save(update_fields=["key_result", "updated_at"])
+        qualification.key_result = derived
+        qualification.save(update_fields=["key_result", "updated_at"])
+        project.objective = objective
+        project.save(update_fields=["objective", "updated_at"])
+        academic.objective = objective
+        academic.save(update_fields=["objective", "updated_at"])
 
         self.stdout.write(
             self.style.WARNING(

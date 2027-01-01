@@ -12,7 +12,7 @@ Este documento registra o que o Nexo escolhe manter, o que evita e por quê. A f
 
 **Backlog priorizado.** Tarefas têm prioridade simples (baixa a urgente) e uma ordem (`rank`) na lista. O importante aparece primeiro.
 
-**Objetivos e marcos.** Projetos podem se ligar a um objetivo no estilo OKR e a marcos de entrega. O progresso olha para resultado, não para volume de atividade.
+**Objetivos e marcos.** Metas no estilo OKR têm resultados-chave mensuráveis. O progresso sai dos valores ou das tarefas e marcos ligados. A saúde do projeto também é calculada, com a regra visível na interface.
 
 **Dependências e bloqueios visíveis.** Uma tarefa pode depender de outra. O bloqueio aparece no cartão, na lista, na linha do tempo e nas métricas. Conflito de agenda (começar antes do bloqueio terminar) também fica visível.
 
@@ -51,6 +51,7 @@ Este documento registra o que o Nexo escolhe manter, o que evita e por quê. A f
 - `Project` tem categoria, status, datas e objetivo opcional.
 - `BoardColumn` guarda o fluxo e o limite de WIP.
 - `Task` tem um único `owner`, prioridade, dependências, checklist e timestamps de fluxo.
-- `Objective`, `Milestone`, `Cycle`, `Risk` e `Retrospective` já existem para crescer sem reescrever a base.
+- `Objective` pode ser pessoal ou ligar vários projetos. `KeyResult` guarda valor, unidade, confiança e modo de progresso.
+- `Milestone`, `Cycle`, `Risk` e `Retrospective` já existem para crescer sem reescrever a base.
 - `ProjectMembership` começa só com o dono e já permite papéis depois.
 - O histórico (`django-simple-history`) alimenta a linha do tempo do projeto.

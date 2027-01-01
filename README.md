@@ -194,6 +194,8 @@ O alvo é o seu próprio servidor com Docker, não uma hospedagem da Grok Build.
 - Quadro Kanban com arrastar e soltar, limite de WIP e atualização ao vivo
 - Visões Lista, Linha do tempo e Calendário sobre as mesmas tarefas, com a última visão lembrada por projeto
 - Calendário de prazos no painel, com todos os projetos
+- Metas OKR com resultados-chave, progresso derivado e confiança
+- Painel de saúde por projeto e resumo no painel principal, com a regra explicada na interface
 - Detalhe da tarefa com checklist e dependências
 - Histórico do projeto e métricas de fluxo (progresso, lead time, cycle time, throughput)
 - API REST com CRUD, filtros e Django Admin
@@ -203,7 +205,7 @@ O alvo é o seu próprio servidor com Docker, não uma hospedagem da Grok Build.
 ## Próximos passos
 
 1. Membros e papéis no projeto (hoje só o dono).
-2. Telas para objetivos, marcos, riscos, ciclos e retrospectivas — o modelo e a API já existem.
+2. Telas para riscos, ciclos e retrospectivas — o modelo e a API já existem.
 3. Paleta de comandos e atalhos de teclado.
 4. HTTPS no VPS e backup automático do Postgres.
 5. Convites e permissões mais finas, sem inflar a configuração.

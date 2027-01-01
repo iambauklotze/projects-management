@@ -6,6 +6,7 @@ from .views import (
     ChecklistItemViewSet,
     CycleViewSet,
     HealthView,
+    KeyResultViewSet,
     MilestoneViewSet,
     ObjectiveViewSet,
     ProjectViewSet,
@@ -16,6 +17,7 @@ from .views import (
 
 router = DefaultRouter()
 router.register("objectives", ObjectiveViewSet, basename="objective")
+router.register("key-results", KeyResultViewSet, basename="key-result")
 router.register("projects", ProjectViewSet, basename="project")
 router.register("columns", BoardColumnViewSet, basename="column")
 router.register("tasks", TaskViewSet, basename="task")

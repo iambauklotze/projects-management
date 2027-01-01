@@ -38,13 +38,63 @@ class Objective(TimeStampedModel):
     status = models.CharField(
         "status", max_length=20, choices=Status.choices, default=Status.ACTIVE
     )
+    start_date = models.DateField("início do período", null=True, blank=True)
     target_date = models.DateField("data-alvo", null=True, blank=True)
+    linked_projects = models.ManyToManyField(
+        "Project",
+        blank=True,
+        related_name="linked_objectives",
+        verbose_name="projetos",
+    )
     history = HistoricalRecords()
 
     class Meta:
         ordering = ["-updated_at"]
         verbose_name = "objetivo"
         verbose_name_plural = "objetivos"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class KeyResult(TimeStampedModel):
+    """Resultado mensurável de um objetivo. O progresso pode ser manual ou derivado."""
+
+    class ProgressMode(models.TextChoices):
+        MANUAL = "manual", "Valor atual"
+        DERIVED = "derived", "Tarefas e marcos ligados"
+
+    class Confidence(models.TextChoices):
+        ON_TRACK = "on_track", "No caminho"
+        AT_RISK = "at_risk", "Em risco"
+        OFF_TRACK = "off_track", "Fora do caminho"
+
+    objective = models.ForeignKey(
+        Objective, on_delete=models.CASCADE, related_name="key_results"
+    )
+    title = models.CharField("título", max_length=200)
+    unit = models.CharField("unidade", max_length=40, blank=True)
+    start_value = models.DecimalField("valor inicial", max_digits=12, decimal_places=2, default=0)
+    target_value = models.DecimalField("valor alvo", max_digits=12, decimal_places=2, default=100)
+    current_value = models.DecimalField("valor atual", max_digits=12, decimal_places=2, default=0)
+    progress_mode = models.CharField(
+        "modo de progresso",
+        max_length=20,
+        choices=ProgressMode.choices,
+        default=ProgressMode.MANUAL,
+    )
+    confidence = models.CharField(
+        "confiança",
+        max_length=20,
+        choices=Confidence.choices,
+        default=Confidence.ON_TRACK,
+    )
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "resultado-chave"
+        verbose_name_plural = "resultados-chave"
 
     def __str__(self) -> str:
         return self.title
@@ -169,6 +219,14 @@ class Milestone(TimeStampedModel):
     due_date = models.DateField("prazo", null=True, blank=True)
     completed_at = models.DateTimeField("concluído em", null=True, blank=True)
     position = models.PositiveIntegerField("posição", default=0)
+    key_result = models.ForeignKey(
+        "KeyResult",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="milestones",
+        verbose_name="resultado-chave",
+    )
     history = HistoricalRecords()
 
     class Meta:
@@ -255,6 +313,14 @@ class Task(TimeStampedModel):
         null=True,
         blank=True,
         related_name="tasks",
+    )
+    key_result = models.ForeignKey(
+        "KeyResult",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="tasks",
+        verbose_name="resultado-chave",
     )
     started_at = models.DateTimeField("iniciada em", null=True, blank=True)
     completed_at = models.DateTimeField("concluída em", null=True, blank=True)

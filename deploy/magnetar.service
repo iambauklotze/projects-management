@@ -1,23 +1,23 @@
-# Serviço ASGI do Nexo.
+# Serviço ASGI do Magnetar.
 # Daphne foi escolhido porque o Channels já o usa para HTTP e WebSocket
 # no mesmo processo. Dois workers Uvicorn quase dobrariam a RAM numa
 # máquina de 2 GB que já hospeda o outro app, o Postgres, o Nginx e o Redis.
 
 [Unit]
-Description=Nexo ASGI
+Description=Magnetar ASGI
 After=network.target postgresql.service redis-server.service
 Requires=postgresql.service
 
 [Service]
 Type=simple
-User=nexo
-Group=nexo
-WorkingDirectory=/home/nexo/app/backend
-EnvironmentFile=/home/nexo/app/.env
-RuntimeDirectory=nexo
+User=magnetar
+Group=magnetar
+WorkingDirectory=/home/magnetar/app/backend
+EnvironmentFile=/home/magnetar/app/.env
+RuntimeDirectory=magnetar
 RuntimeDirectoryMode=0750
 UMask=0007
-ExecStart=/home/nexo/app/backend/.venv/bin/daphne -u /run/nexo/nexo.sock config.asgi:application
+ExecStart=/home/magnetar/app/backend/.venv/bin/daphne -u /run/magnetar/magnetar.sock config.asgi:application
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=20
@@ -31,7 +31,7 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
-ReadWritePaths=/home/nexo/app /run/nexo /var/backups/nexo
+ReadWritePaths=/home/magnetar/app /run/magnetar /var/backups/magnetar
 
 [Install]
 WantedBy=multi-user.target

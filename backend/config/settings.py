@@ -25,7 +25,7 @@ DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 if not DEBUG and SECRET_KEY == "dev-only-insecure-key-change-me" and "pytest" not in sys.modules:
-    raise ImproperlyConfigured("Defina DJANGO_SECRET_KEY antes de subir o Nexo com DJANGO_DEBUG=false.")
+    raise ImproperlyConfigured("Defina DJANGO_SECRET_KEY antes de subir o Magnetar com DJANGO_DEBUG=false.")
 
 INSTALLED_APPS = [
     "daphne",

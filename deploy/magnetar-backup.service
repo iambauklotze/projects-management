@@ -1,0 +1,21 @@
+# Backup diário do banco do Magnetar. Não mexe no backup do outro app.
+
+[Unit]
+Description=Backup do PostgreSQL do Magnetar
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=magnetar
+Group=magnetar
+WorkingDirectory=/home/magnetar/app/backend
+EnvironmentFile=/home/magnetar/app/.env
+ExecStart=/home/magnetar/app/backend/.venv/bin/python manage.py backup_db --keep 30 --output-dir /var/backups/magnetar
+# Cópia opcional para um remoto separado. Descomente depois de configurar o rclone do usuário magnetar.
+# ExecStartPost=/usr/bin/rclone copy /var/backups/magnetar gdrive-cripto:magnetar-backups --transfers 2
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/backups/magnetar /home/magnetar/app

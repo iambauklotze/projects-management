@@ -117,7 +117,7 @@ python manage.py createsuperuser
 No servidor, depois do deploy nativo:
 
 ```bash
-cd /home/nexo/app/backend
+cd /home/magnetar/app/backend
 .venv/bin/python manage.py createsuperuser
 ```
 

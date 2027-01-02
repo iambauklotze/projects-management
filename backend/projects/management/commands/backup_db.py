@@ -16,7 +16,7 @@ class Command(BaseCommand):
         parser.add_argument("--keep", type=int, default=30, help="Quantos dumps manter.")
         parser.add_argument(
             "--output-dir",
-            default=os.environ.get("NEXO_BACKUP_DIR", "/var/backups/nexo"),
+            default=os.environ.get("MAGNETAR_BACKUP_DIR", "/var/backups/magnetar"),
             help="Pasta onde gravar os dumps.",
         )
 
@@ -32,7 +32,7 @@ class Command(BaseCommand):
         output_dir = Path(options["output_dir"])
         output_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        target = output_dir / f"nexo-{stamp}.dump"
+        target = output_dir / f"magnetar-{stamp}.dump"
 
         env = os.environ.copy()
         if database.get("PASSWORD"):
@@ -66,7 +66,7 @@ class Command(BaseCommand):
 
 
 def rotate_backups(output_dir: Path, keep: int) -> int:
-    dumps = sorted(output_dir.glob("nexo-*.dump"), key=lambda path: path.stat().st_mtime, reverse=True)
+    dumps = sorted(output_dir.glob("magnetar-*.dump"), key=lambda path: path.stat().st_mtime, reverse=True)
     removed = 0
     for old in dumps[keep:]:
         old.unlink()

@@ -17,11 +17,11 @@ def test_health_endpoint_is_public():
 
 def test_rotate_backups_keeps_newest(tmp_path: Path):
     for index in range(4):
-        dump = tmp_path / f"nexo-2027010{index}-000000.dump"
+        dump = tmp_path / f"magnetar-2027010{index}-000000.dump"
         dump.write_text(str(index))
         os.utime(dump, (index + 1, index + 1))
     removed = rotate_backups(tmp_path, keep=2)
-    remaining = sorted(path.name for path in tmp_path.glob("nexo-*.dump"))
+    remaining = sorted(path.name for path in tmp_path.glob("magnetar-*.dump"))
     assert removed == 2
     assert len(remaining) == 2
 
@@ -43,13 +43,13 @@ def test_backup_db_runs_pg_dump_and_rotates(settings, tmp_path, monkeypatch):
     settings.DATABASES["default"] = {
         **original,
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "nexo",
-        "USER": "nexo",
+        "NAME": "magnetar",
+        "USER": "magnetar",
         "PASSWORD": "segredo",
         "HOST": "127.0.0.1",
         "PORT": "5432",
     }
-    old = tmp_path / "nexo-20260101-000000.dump"
+    old = tmp_path / "magnetar-20260101-000000.dump"
     old.write_text("antigo")
     os.utime(old, (1, 1))
 
@@ -69,6 +69,6 @@ def test_backup_db_runs_pg_dump_and_rotates(settings, tmp_path, monkeypatch):
         call_command("backup_db", output_dir=str(tmp_path), keep=1)
     finally:
         settings.DATABASES["default"] = original
-    dumps = list(tmp_path.glob("nexo-*.dump"))
+    dumps = list(tmp_path.glob("magnetar-*.dump"))
     assert len(dumps) == 1
     assert dumps[0].read_text() == "dump"

@@ -12,13 +12,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: nexo
-          POSTGRES_PASSWORD: nexo
-          POSTGRES_DB: nexo
+          POSTGRES_USER: magnetar
+          POSTGRES_PASSWORD: magnetar
+          POSTGRES_DB: magnetar
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U nexo -d nexo"
+          --health-cmd "pg_isready -U magnetar -d magnetar"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -35,7 +35,7 @@ jobs:
       DJANGO_DEBUG: "true"
       DJANGO_SECRET_KEY: ci-secret-key
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
-      DATABASE_URL: postgres://nexo:nexo@localhost:5432/nexo
+      DATABASE_URL: postgres://magnetar:magnetar@localhost:5432/magnetar
       REDIS_URL: redis://localhost:6379/0
     defaults:
       run:

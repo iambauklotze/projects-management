@@ -1,1 +1,1 @@
-# Pacote de configuração do projeto Nexo.
+# Pacote de configuração do projeto Magnetar.

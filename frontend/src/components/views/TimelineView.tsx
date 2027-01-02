@@ -205,7 +205,7 @@ function TimelineBar({
   return (
     <div className="relative h-11">
       <div
-        className={`absolute top-2 flex h-7 items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-accent-fg)] ${tone}`}
+        className={`absolute top-2 flex h-7 items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-bar-fg)] ${tone}`}
         style={{ left: shownLeft, width: shownWidth }}
         onPointerDown={(event) => onPointerDown('move', event)}
         onPointerMove={onPointerMove}

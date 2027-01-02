@@ -13,7 +13,7 @@ import type { BoardColumn, Priority, ProjectMember, Task } from '../../api/types
 import { priorityLabel } from '../../lib/labels'
 import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
-import { DateField } from '../ui/DateField'
+import { DatePicker } from '../ui/DatePicker'
 import { Input, Select } from '../ui/Input'
 
 type GroupBy = 'none' | 'status' | 'priority' | 'milestone'
@@ -42,7 +42,11 @@ export function TaskListView({
 
   const filtered = useMemo(() => {
     return tasks
-      .filter((task) => task.title.toLowerCase().includes(query.toLowerCase()))
+      .filter((task) => {
+        const needle = query.trim().toLowerCase()
+        if (!needle) return true
+        return task.title.toLowerCase().includes(needle) || `mg-${task.id}`.includes(needle)
+      })
       .filter((task) => (priority ? task.priority === priority : true))
       .filter((task) => (columnId ? String(task.column) === columnId : true))
       .slice()
@@ -125,7 +129,7 @@ export function TaskListView({
             <section key={group.key}>
               {groupBy !== 'none' ? <h3 className="mb-2 text-sm font-medium">{group.label}</h3> : null}
               <SortableContext items={group.items.map((task) => task.id)} strategy={verticalListSortingStrategy}>
-                <div className="divide-y divide-[var(--color-line)] rounded-xl border border-[var(--color-line)]">
+                <div className="divide-y divide-[var(--color-line)] rounded-[var(--radius-md)] border border-[var(--color-line)]">
                   {group.items.map((task) => (
                     <ListRow
                       key={task.id}
@@ -177,7 +181,7 @@ function ListRow({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`grid grid-cols-1 gap-2 bg-[var(--color-paper-raised)] px-3 py-2 md:grid-cols-[auto_1fr_11rem_8rem_8rem_8.5rem] md:items-center ${
+      className={`grid grid-cols-1 gap-2 bg-[var(--color-paper-raised)] px-3 py-2 md:grid-cols-[auto_minmax(7rem,1fr)_11.5rem_7.5rem_7rem_11.5rem] md:items-center ${
         active ? 'ring-2 ring-inset ring-[var(--color-accent)]' : ''
       }`}
       onClick={onFocus}
@@ -191,6 +195,7 @@ function ListRow({
         ⋮⋮
       </button>
       <button className="text-left text-sm font-medium" onClick={onOpen}>
+        <span className="kicker mr-2 text-[var(--color-muted)]">MG-{task.id}</span>
         {task.title}
         <span className="ml-2 inline-flex gap-1">
           {task.is_blocked ? <Badge tone="rose">Bloqueada</Badge> : null}
@@ -226,8 +231,12 @@ function ListRow({
           </option>
         ))}
       </Select>
-      <DateField
+      <DatePicker
         value={task.due_date ?? ''}
+        projectId={task.project}
+        minDate={task.start_date ?? undefined}
+        showRelative
+        completedAt={task.completed_at}
         onChange={(iso) => void onPatch(task.id, { due_date: iso || null })}
       />
     </div>

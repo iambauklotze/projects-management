@@ -1,5 +1,5 @@
 {
-  "name": "nexo-frontend",
+  "name": "magnetar-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -15,8 +15,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/ibm-plex-mono": "^6.0.2",
-    "@fontsource/ibm-plex-sans": "^6.0.3",
-    "@fontsource/inter": "^6.0.3",
+    "@fontsource/sora": "^6.0.2",
     "lucide-react": "^1.98.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

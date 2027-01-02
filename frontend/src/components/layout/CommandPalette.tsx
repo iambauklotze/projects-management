@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import type { Project } from '../../api/types'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { api } from '../../api/client'
+import type { Paginated, Project, Task } from '../../api/types'
 import { Input } from '../ui/Input'
 
 interface Command {
@@ -22,8 +23,21 @@ export function CommandPalette({
   onNewProject: () => void
 }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
+  const [tasks, setTasks] = useState<Task[]>([])
+  const projectId = location.pathname.match(/^\/projects\/(\d+)/)?.[1] ?? ''
+
+  useEffect(() => {
+    if (!open || !projectId) {
+      setTasks([])
+      return
+    }
+    void api<Paginated<Task>>(`/api/tasks/?project=${projectId}&page_size=200`)
+      .then((data) => setTasks(data.results))
+      .catch(() => setTasks([]))
+  }, [open, projectId])
 
   const commands = useMemo<Command[]>(() => {
     const base: Command[] = [
@@ -38,9 +52,15 @@ export function CommandPalette({
       hint: 'Projeto',
       run: () => navigate(`/projects/${project.id}`),
     }))
+    const taskCommands = tasks.map((task) => ({
+      id: `t-${task.id}`,
+      label: `MG-${task.id} ${task.title}`,
+      hint: 'Tarefa',
+      run: () => navigate(`/projects/${task.project}?tarefa=${task.id}`),
+    }))
     const needle = query.trim().toLowerCase()
-    return [...base, ...projectCommands].filter((item) => item.label.toLowerCase().includes(needle))
-  }, [navigate, onNewProject, projects, query])
+    return [...base, ...projectCommands, ...taskCommands].filter((item) => item.label.toLowerCase().includes(needle))
+  }, [navigate, onNewProject, projects, query, tasks])
 
   useEffect(() => {
     if (open) {
@@ -52,9 +72,9 @@ export function CommandPalette({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/70 p-4" onClick={onClose}>
       <div
-        className="mx-auto mt-[12vh] w-full max-w-lg overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-paper-raised)]"
+        className="mx-auto mt-[12vh] w-full max-w-lg overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-canvas)]"
         onClick={(event) => event.stopPropagation()}
       >
         <Input

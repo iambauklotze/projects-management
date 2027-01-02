@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Cycle, HistoryEntry, Metrics, Milestone, Objective, Paginated, Project, ProjectHealth, ProjectView, Retrospective, Risk, Task } from '../api/types'
 import { KanbanBoard } from '../components/kanban/KanbanBoard'
@@ -7,6 +7,7 @@ import { TaskDrawer } from '../components/tasks/TaskDrawer'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { DatePicker } from '../components/ui/DatePicker'
 import { Input } from '../components/ui/Input'
 import { PageSkeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/useToast'
@@ -14,6 +15,7 @@ import { RetroPanel } from '../components/retro/RetroPanel'
 import { RiskBoard } from '../components/risks/RiskBoard'
 import { HealthPanel } from '../components/health/HealthPanel'
 import { ProgressRing } from '../components/ui/ProgressRing'
+import { TickProgress } from '../components/ui/TickProgress'
 import { CalendarView } from '../components/views/CalendarView'
 import { TaskListView } from '../components/views/TaskListView'
 import { TimelineView } from '../components/views/TimelineView'
@@ -25,6 +27,7 @@ import { readProjectView, writeProjectView } from '../lib/viewPrefs'
 
 export function ProjectPage() {
   const { projectId } = useParams()
+  const [params, setParams] = useSearchParams()
   const id = Number(projectId)
   const [project, setProject] = useState<Project | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
@@ -41,6 +44,7 @@ export function ProjectPage() {
   const [carryOver, setCarryOver] = useState<Array<{ id: number; title: string }>>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
+  const [titleFocused, setTitleFocused] = useState(false)
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
   const [view, setView] = useState<ProjectView>(() => (id ? readProjectView(id) : 'board'))
@@ -94,6 +98,21 @@ export function ProjectPage() {
   })
 
   const selected = tasks.find((task) => task.id === selectedId) ?? null
+
+  useEffect(() => {
+    const raw = params.get('tarefa')
+    if (!raw) return
+    const taskId = Number(raw)
+    if (tasks.some((task) => task.id === taskId)) setSelectedId(taskId)
+  }, [params, tasks])
+
+  function closeTask() {
+    setSelectedId(null)
+    if (!params.has('tarefa')) return
+    const next = new URLSearchParams(params)
+    next.delete('tarefa')
+    setParams(next, { replace: true })
+  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -174,7 +193,7 @@ export function ProjectPage() {
   }
 
   async function deleteTask(task: Task) {
-    setSelectedId(null)
+    closeTask()
     setTasks((current) => current.filter((item) => item.id !== task.id))
     let undone = false
     toast.push('Tarefa excluída', () => {
@@ -225,21 +244,36 @@ export function ProjectPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="heading text-2xl font-semibold">{project.name}</h1>
+            <h1 className="heading text-2xl">{project.name}</h1>
             <Badge tone="accent">{categoryLabel[project.category]}</Badge>
             <Badge>{statusLabel[project.status]}</Badge>
             <Badge tone={live ? 'success' : 'neutral'}>{live ? 'Ao vivo' : 'Conectando…'}</Badge>
           </div>
           <p className="mt-1 max-w-2xl text-[13px] text-[var(--color-muted)]">{project.description || 'Sem descrição.'}</p>
+          <div className="ruler mt-3" />
         </div>
         <form className="flex w-full max-w-md gap-2" onSubmit={(event) => void createTask(event)}>
-          <Input
-            ref={titleRef}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Nova tarefa  ·  C"
-            aria-label="Nova tarefa"
-          />
+          <div className="relative min-w-0 flex-1">
+            <Input
+              ref={titleRef}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              onFocus={() => setTitleFocused(true)}
+              onBlur={() => setTitleFocused(false)}
+              placeholder="Nova tarefa"
+              aria-label="Nova tarefa"
+              className="pr-9"
+            />
+            {!titleFocused && !title ? (
+              <kbd
+                title="Atalho: C"
+                aria-label="Atalho: C"
+                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[2px] border border-[var(--color-line)] px-1 font-mono text-[10px] text-[var(--color-muted)] opacity-70"
+              >
+                C
+              </kbd>
+            ) : null}
+          </div>
           <Button type="submit">Adicionar</Button>
         </form>
       </div>
@@ -248,7 +282,7 @@ export function ProjectPage() {
 
       {metrics ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <Metric label="Progresso" text={`${metrics.progress_percent}%`} />
+          <Metric label="Progresso" text={`${metrics.progress_percent}%`} progress={metrics.progress_percent} />
           <Metric label="Lead time" {...formatDuration(metrics.lead_time_hours)} />
           <Metric label="Cycle time" {...formatDuration(metrics.cycle_time_hours)} />
           <Metric label="Throughput 14d" text={String(metrics.throughput_14d)} />
@@ -272,6 +306,29 @@ export function ProjectPage() {
               </option>
             ))}
           </Select>
+          {cycles.find((cycle) => String(cycle.id) === cycleFilter) ? (
+            <div className="flex flex-wrap gap-2">
+              <DatePicker
+                value={cycles.find((cycle) => String(cycle.id) === cycleFilter)?.starts_on ?? ''}
+                projectId={project.id}
+                onChange={(iso) => {
+                  const cycle = cycles.find((item) => String(item.id) === cycleFilter)
+                  if (!cycle || !iso) return
+                  void api(`/api/cycles/${cycle.id}/`, { method: 'PATCH', body: JSON.stringify({ starts_on: iso }) }).then(() => load())
+                }}
+              />
+              <DatePicker
+                value={cycles.find((cycle) => String(cycle.id) === cycleFilter)?.ends_on ?? ''}
+                projectId={project.id}
+                minDate={cycles.find((cycle) => String(cycle.id) === cycleFilter)?.starts_on}
+                onChange={(iso) => {
+                  const cycle = cycles.find((item) => String(item.id) === cycleFilter)
+                  if (!cycle || !iso) return
+                  void api(`/api/cycles/${cycle.id}/`, { method: 'PATCH', body: JSON.stringify({ ends_on: iso }) }).then(() => load())
+                }}
+              />
+            </div>
+          ) : null}
           {cycles.find((cycle) => cycle.status === 'active') ? (
             <Button
               variant="secondary"
@@ -292,12 +349,12 @@ export function ProjectPage() {
               Sugestão de carry-over: {carryOver.map((item) => item.title).join(', ')}
             </p>
           ) : null}
-          <Link to={`/projects/${project.id}/licoes`} className="text-sm text-[var(--color-accent)]">
+          <Link to={`/projects/${project.id}/licoes`} className="kicker text-[var(--color-ink)]">
             Lições aprendidas
           </Link>
         </Card>
       ) : (
-        <Link to={`/projects/${project.id}/licoes`} className="text-sm text-[var(--color-accent)]">
+        <Link to={`/projects/${project.id}/licoes`} className="kicker text-[var(--color-ink)]">
           Lições aprendidas
         </Link>
       )}
@@ -374,7 +431,7 @@ export function ProjectPage() {
           <h2 className="mb-3 font-semibold">Metas</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {objectives.map((objective) => (
-              <div key={objective.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] p-3">
+              <div key={objective.id} className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] p-3">
                 <div>
                   <p className="font-medium">{objective.title}</p>
                   <p className="text-xs text-[var(--color-muted)]">{objective.key_results.length} resultado(s)-chave</p>
@@ -385,12 +442,47 @@ export function ProjectPage() {
           </div>
         </Card>
       ) : null}
+      {milestones.length ? (
+        <Card className="space-y-2 p-4">
+          <h2 className="font-semibold">Marcos</h2>
+          {milestones.map((milestone) => (
+            <div key={milestone.id} className="grid gap-2 md:grid-cols-[1fr_12rem] md:items-center">
+              <p className="text-sm">{milestone.title}</p>
+              <DatePicker
+                value={milestone.due_date ?? ''}
+                projectId={project.id}
+                onChange={(iso) => {
+                  void api(`/api/milestones/${milestone.id}/`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ due_date: iso || null }),
+                  }).then(() => load())
+                }}
+              />
+            </div>
+          ))}
+        </Card>
+      ) : null}
+
       {view === 'calendar' ? (
         <CalendarView
           tasks={tasks}
           milestones={milestones}
           onOpenTask={(task) => setSelectedId(task.id)}
           onMoveDue={(taskId, due) => patchTask(taskId, { due_date: due })}
+          onCreateOnDay={async (day) => {
+            const todo = project.columns.find((column) => column.slug === 'todo') ?? project.columns[0]
+            await api('/api/tasks/', {
+              method: 'POST',
+              body: JSON.stringify({
+                project: project.id,
+                column: todo.id,
+                title: 'Nova tarefa',
+                owner: project.owner,
+                due_date: day,
+              }),
+            })
+            await load()
+          }}
         />
       ) : null}
 
@@ -417,7 +509,7 @@ export function ProjectPage() {
         <TaskDrawer
           task={selected}
           tasks={tasks}
-          onClose={() => setSelectedId(null)}
+          onClose={closeTask}
           onChanged={async () => {
             await load()
           }}
@@ -428,11 +520,27 @@ export function ProjectPage() {
   )
 }
 
-function Metric({ label, text, hint }: { label: string; text?: string; hint?: string; value?: string }) {
+function Metric({
+  label,
+  text,
+  hint,
+  progress,
+}: {
+  label: string
+  text?: string
+  hint?: string
+  value?: string
+  progress?: number
+}) {
   return (
     <Card className="p-4" title={hint}>
-      <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{label}</p>
-      <p className="tabular mt-1 text-lg font-medium">{text}</p>
+      <p className="kicker text-[var(--color-muted)]">{label}</p>
+      <p className="tabular mt-1 text-lg">{text}</p>
+      {progress !== undefined ? (
+        <div className="mt-2">
+          <TickProgress value={progress} />
+        </div>
+      ) : null}
     </Card>
   )
 }

@@ -2,6 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+import { APP_TITLE } from './lib/brand'
+
+document.title = APP_TITLE
 import { AuthProvider } from './auth/AuthContext'
 import { ToastProvider } from './components/ui/Toast'
 import { ThemeProvider } from './theme/ThemeContext'

@@ -1,4 +1,4 @@
-"""Configurações do Nexo, lidas de variáveis de ambiente."""
+"""Configurações do Magnetar, lidas de variáveis de ambiente."""
 
 from pathlib import Path
 

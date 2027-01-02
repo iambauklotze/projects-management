@@ -3,13 +3,13 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-nexo}
-      POSTGRES_USER: ${POSTGRES_USER:-nexo}
+      POSTGRES_DB: ${POSTGRES_DB:-magnetar}
+      POSTGRES_USER: ${POSTGRES_USER:-magnetar}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexo} -d ${POSTGRES_DB:-nexo}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-magnetar} -d ${POSTGRES_DB:-magnetar}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -32,7 +32,7 @@ services:
       - .env
     environment:
       DJANGO_DEBUG: "false"
-      DATABASE_URL: postgres://${POSTGRES_USER:-nexo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nexo}
+      DATABASE_URL: postgres://${POSTGRES_USER:-magnetar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-magnetar}
       REDIS_URL: redis://redis:6379/0
     depends_on:
       db:

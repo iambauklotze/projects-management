@@ -1,59 +1,61 @@
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-sans/400.css";
-@import "@fontsource/ibm-plex-sans/500.css";
-@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/sora/400.css";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/sora/700.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Sora", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-canvas: #f3f4f3;
-  --color-paper: #fbfcfb;
-  --color-paper-raised: #ffffff;
-  --color-ink: #1c2220;
-  --color-muted: #5e6864;
-  --color-line: #e1e5e3;
-  --color-accent: #1f4e68;
-  --color-accent-hover: #183e53;
-  --color-accent-soft: #e4eef3;
-  --color-accent-fg: #ffffff;
-  --color-success: #1f7a4d;
-  --color-success-soft: #e5f4ec;
-  --color-amber: #a15c07;
-  --color-amber-soft: #f8efd9;
-  --color-rose: #b42318;
-  --color-rose-soft: #f8e8e6;
-  --color-academic: #3d5a80;
-  --color-professional: #1f4e68;
-  --color-personal: #8a5a2b;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
+  --color-canvas: #f7f4ee;
+  --color-paper: #fbfaf7;
+  --color-paper-raised: #fffdf9;
+  --color-ink: #1a1c20;
+  --color-muted: #5c584f;
+  --color-line: #ddd6c8;
+  --color-accent: #7a5428;
+  --color-accent-hover: #634320;
+  --color-accent-soft: #efe6d6;
+  --color-accent-fg: #fffdf9;
+  --color-bar-fg: #fffdf9;
+  --color-success: #2f6b4a;
+  --color-success-soft: #e7f0ea;
+  --color-amber: #8a5a12;
+  --color-amber-soft: #f6efe3;
+  --color-rose: #9a3b34;
+  --color-rose-soft: #f6e8e6;
+  --color-academic: #5c584f;
+  --color-professional: #1a1c20;
+  --color-personal: #7a5428;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
 }
 
 .dark {
-  --color-canvas: #101413;
-  --color-paper: #171c1a;
-  --color-paper-raised: #1c2220;
-  --color-ink: #e8ecea;
-  --color-muted: #9aa39f;
-  --color-line: #2a322f;
-  --color-accent: #7ba8c4;
-  --color-accent-hover: #93b8d0;
-  --color-accent-soft: #1a2c36;
-  --color-accent-fg: #0c1418;
-  --color-success: #6fcb9a;
-  --color-success-soft: #173226;
-  --color-amber: #e0b15a;
-  --color-amber-soft: #3a2c14;
-  --color-rose: #f0a09a;
-  --color-rose-soft: #3a1c1a;
-  --color-academic: #8eadd0;
-  --color-professional: #7ba8c4;
-  --color-personal: #d4b08a;
+  --color-canvas: #0c0e12;
+  --color-paper: #10131a;
+  --color-paper-raised: #161920;
+  --color-ink: #f4f1ea;
+  --color-muted: #a8a39a;
+  --color-line: #2c3140;
+  --color-accent: #e7c48a;
+  --color-accent-hover: #f0d3a4;
+  --color-accent-soft: #241e16;
+  --color-accent-fg: #0c0e12;
+  --color-bar-fg: #0c0e12;
+  --color-success: #9ec9b0;
+  --color-success-soft: #14201a;
+  --color-amber: #d2bc8a;
+  --color-amber-soft: #2a2416;
+  --color-rose: #d7a8a4;
+  --color-rose-soft: #2a1816;
+  --color-academic: #a8a39a;
+  --color-professional: #f4f1ea;
+  --color-personal: #e7c48a;
 }
 
 html,
@@ -67,7 +69,7 @@ body {
   font-family: var(--font-sans);
   background: var(--color-canvas);
   color: var(--color-ink);
-  font-feature-settings: "ss01" on, "kern" on;
+  font-weight: 400;
 }
 
 * {
@@ -82,8 +84,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  outline: 1px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 .tabular {
@@ -92,7 +94,50 @@ textarea {
 }
 
 .heading {
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ruler {
+  height: 8px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-line) 0,
+    var(--color-line) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+  background-position: left bottom;
+  background-repeat: repeat-x;
+  background-size: 8px 8px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.login-hero {
+  --color-canvas: #0c0e12;
+  --color-paper: #10131a;
+  --color-paper-raised: #161920;
+  --color-ink: #f4f1ea;
+  --color-muted: #a8a39a;
+  --color-line: #2c3140;
+  --color-accent: #e7c48a;
+  --color-accent-fg: #0c0e12;
+  color: #f4f1ea;
+  background-color: #0c0e12;
+  background-image:
+    linear-gradient(rgba(231, 196, 138, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 241, 234, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 @keyframes rise {

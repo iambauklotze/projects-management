@@ -1,44 +1,57 @@
-# Sistema visual do Nexo
+# Sistema visual
 
-O Nexo usa um sistema sóbrio: fundo neutro levemente frio, bordas finas e pouco sombra. A cor principal é um azul-tinta, não o índigo padrão de templates.
+A interface é sóbria, escura por padrão e com bastante espaço. O fundo é grafite levemente azulado, o texto é marfim e uma única cor de destaque, o latão, aparece só em estado ativo, foco e progresso.
+
+O nome curto fica em `frontend/src/lib/brand.ts`, na constante `APP_NAME` (`Magnetar`). O nome completo, `Magnetar Projects Management`, fica em `APP_TITLE` e aparece no título da página, no login e nos documentos. A marca na interface é o wordmark `MAGNETAR`, sem símbolo.
 
 ## Tipografia
 
-- Interface: IBM Plex Sans.
-- Números, identificadores e métricas: IBM Plex Mono, com `tabular-nums`.
-- Títulos: peso 600 e `letter-spacing: -0.02em`.
-- Corpo: 13px. Títulos de página: 24px.
+- Interface e títulos: Sora, licença SIL OFL. A família tem terminais próprios e permanece legível em texto corrido, então títulos e corpo compartilham a mesma voz.
+- Dados, índices e métricas: IBM Plex Mono, também OFL, com `tabular-nums`.
+- Títulos e navegação: caixa alta e tracking moderado. O corpo fica em caixa normal para leitura longa.
+
+Sora foi escolhida porque tem personalidade própria sem imitar uma grotesca industrial. O mono separa o que é medida do que é texto.
 
 ## Cores
 
 | Token | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
-| canvas | `#F3F4F3` | `#101413` | fundo do app |
-| paper | `#FBFCFB` | `#171C1A` | barras e colunas |
-| raised | `#FFFFFF` | `#1C2220` | painéis |
-| ink | `#1C2220` | `#E8ECEA` | texto |
-| muted | `#5E6864` | `#9AA39F` | texto secundário |
-| line | `#E1E5E3` | `#2A322F` | bordas |
-| accent | `#1F4E68` | `#7BA8C4` | ação principal |
-| success | `#1F7A4D` | `#6FCB9A` | saudável |
-| amber | `#A15C07` | `#E0B15A` | atenção |
-| rose | `#B42318` | `#F0A09A` | crítico |
+| canvas | `#F7F4EE` | `#0C0E12` | fundo |
+| ink | `#1A1C20` | `#F4F1EA` | texto |
+| muted | `#5C584F` | `#A8A39A` | texto secundário |
+| line | `#DDD6C8` | `#2C3140` | bordas e régua |
+| accent | `#7A5428` | `#E7C48A` | ativo, foco, progresso |
+| success | `#2F6B4A` | `#9EC9B0` | saudável |
+| amber | `#8A5A12` | `#D2BC8A` | atenção |
+| rose | `#9A3B34` | `#D7A8A4` | crítico |
 
-As combinações de texto e fundo foram escolhidas para contraste AA nos dois temas.
+O modo claro mantém o papel quente e o mesmo latão, escurecido para contraste. As cores de status ficam dessaturadas e passam em contraste AA nos dois temas.
+
+## Organização das telas
+
+- A barra lateral agrupa projetos, metas e calendário. A paleta `Ctrl/Cmd+K` troca de tela sem mouse.
+- O projeto abre com título, estado ao vivo, criação rápida de tarefa e uma faixa de métricas.
+- As visões Quadro, Lista, Linha do tempo, Calendário, Saúde, Riscos e Retrospectiva ficam na mesma faixa de abas, sobre os mesmos dados.
+- O cartão do quadro, a lista, a busca, a paleta e o histórico usam o identificador `MG-` seguido do número da tarefa.
+- O painel da tarefa salva título, descrição, prioridade, datas, bloqueios e checklist ao alterar o campo. O indicador `Salvo` confirma o salvamento.
+
+## Assinatura
+
+- Régua de traços finos sob os cabeçalhos.
+- Índice em mono, como `01`, antes do título.
+- Progresso em traços verticais, não em barra contínua.
+- Login em tela cheia de grafite, com grade discreta desenhada em CSS.
 
 ## Componentes
 
-- `Button`, `Input`, `Select`, `DateField`, `Badge`, `Card` em `frontend/src/components/ui`.
-- Datas aparecem em pt-BR (`09 jan` ou `09/01/2027`). Prazos próximos usam `hoje`, `amanhã` ou `atrasada 2 dias`.
-- Duração sem dado útil aparece como `—`, com dica no hover. Acima de 24 h, o texto usa dias, por exemplo `2,5 dias`.
-- `EmptyState`, `Skeleton` e `Toast` cobrem vazio, carregamento e confirmação com desfazer.
-- Ícones: Lucide. Sem emoji como ícone.
-- Raio: 6px em controles, 8px em painéis.
-- Espaçamento em grade de 4/8px.
-- Transições de 150–200ms.
+- Botão principal: contorno fino, caixa alta. O preenchimento no hover usa a tinta, não o latão.
+- `Button`, `Input`, `Select`, `DatePicker`, `Badge`, `Card`, `PageHeader` e `TickProgress` em `frontend/src/components/ui`.
+- O seletor de data aceita digitação rápida (`15`, `15/2`, `hoje`, `seg`, `+3d`) e abre um calendário mensal com a carga de tarefas e marcos do dia. Os atalhos ficam numa coluna à esquerda; em tela estreita, numa linha rolável acima do calendário. O painel vira ou desloca para caber na viewport, e o rodapé mostra a data selecionada por extenso.
+- Cantos de 2px. Sem sombra.
+- Datas em pt-BR. Duração sem dado útil aparece como `—`.
 
 ## Atalhos
 
 - `Ctrl/Cmd+K`: paleta de comandos.
-- `C`: foca “Nova tarefa” no projeto.
+- `C`: foca “Nova tarefa” no projeto. O campo mostra a tecla `C` à direita enquanto está vazio e sem foco.
 - `Esc`: fecha o painel da tarefa e a paleta.

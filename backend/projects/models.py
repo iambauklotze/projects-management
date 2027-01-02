@@ -1,4 +1,4 @@
-"""Modelo de dados do Nexo.
+"""Modelo de dados do Magnetar.
 
 A fundação já contempla objetivos, marcos, colunas Kanban com limite de WIP,
 dependências, checklist, ciclos opcionais, riscos e retrospectivas — mesmo que

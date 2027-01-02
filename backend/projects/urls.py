@@ -5,6 +5,7 @@ from .views import (
     BoardColumnViewSet,
     ChecklistItemViewSet,
     CycleViewSet,
+    CalendarLoadView,
     HealthView,
     KeyResultViewSet,
     MilestoneViewSet,
@@ -29,5 +30,6 @@ router.register("retrospectives", RetrospectiveViewSet, basename="retrospective"
 
 urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
+    path("calendar/load/", CalendarLoadView.as_view(), name="calendar-load"),
     path("", include(router.urls)),
 ]

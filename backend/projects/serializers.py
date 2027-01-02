@@ -85,6 +85,13 @@ class ObjectiveSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("created_at", "updated_at")
 
+    def validate(self, attrs):
+        start = attrs.get("start_date", getattr(self.instance, "start_date", None))
+        target = attrs.get("target_date", getattr(self.instance, "target_date", None))
+        if start and target and target < start:
+            raise serializers.ValidationError({"target_date": "A data-alvo não pode ser antes do início."})
+        return attrs
+
     def get_progress_percent(self, obj: Objective) -> float:
         from .okr import objective_progress
 
@@ -173,6 +180,13 @@ class CycleSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("created_at", "updated_at")
+
+    def validate(self, attrs):
+        start = attrs.get("starts_on", getattr(self.instance, "starts_on", None))
+        end = attrs.get("ends_on", getattr(self.instance, "ends_on", None))
+        if start and end and end < start:
+            raise serializers.ValidationError({"ends_on": "O fim do ciclo não pode ser antes do início."})
+        return attrs
 
 
 class RiskSerializer(serializers.ModelSerializer):
@@ -337,6 +351,11 @@ class TaskSerializer(serializers.ModelSerializer):
             if any(task.project_id != project.id for task in blocked_by):
                 raise serializers.ValidationError("Dependências precisam ser do mesmo projeto.")
 
+        start = attrs.get("start_date", getattr(self.instance, "start_date", None))
+        due = attrs.get("due_date", getattr(self.instance, "due_date", None))
+        if start and due and due < start:
+            raise serializers.ValidationError({"due_date": "O prazo não pode ser antes do início."})
+
         if column and column.wip_limit:
             moving = self.instance is None or (
                 self.instance.column_id != column.id
@@ -447,6 +466,13 @@ class ProjectSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("owner", "created_at", "updated_at")
+
+    def validate(self, attrs):
+        start = attrs.get("start_date", getattr(self.instance, "start_date", None))
+        due = attrs.get("due_date", getattr(self.instance, "due_date", None))
+        if start and due and due < start:
+            raise serializers.ValidationError({"due_date": "O prazo não pode ser antes do início."})
+        return attrs
 
     def get_progress_percent(self, obj: Project) -> float:
         total = obj.tasks.count()

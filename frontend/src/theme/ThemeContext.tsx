@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ThemeContext, type Theme } from './theme-context'
 
 function preferredTheme(): Theme {
-  const stored = localStorage.getItem('nexo-theme')
+  const stored = localStorage.getItem('magnetar-theme')
   if (stored === 'light' || stored === 'dark') return stored
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return 'dark'
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -12,7 +12,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem('nexo-theme', theme)
+    localStorage.setItem('magnetar-theme', theme)
   }, [theme])
 
   const value = useMemo(

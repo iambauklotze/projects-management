@@ -41,7 +41,7 @@ export function RetroPanel({
   return (
     <div className="space-y-4">
       <Card className="p-5">
-        <h2 className="text-lg font-semibold">Retrospectiva</h2>
+        <h2 className="heading text-lg">Retrospectiva</h2>
         {facts ? (
           <p className="mt-2 text-sm text-[var(--color-muted)]">
             Fatos: {facts.completed_tasks} concluída(s), {facts.unfinished_tasks} em aberto, {facts.blocked_tasks} bloqueada(s),{' '}

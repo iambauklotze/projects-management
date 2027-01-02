@@ -92,7 +92,7 @@ export function Select({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        className="flex h-8 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] px-2.5 text-left text-[13px] text-[var(--color-ink)] transition duration-150 hover:border-[var(--color-accent)] disabled:opacity-50"
+        className="flex h-8 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-transparent px-2.5 text-left text-[13px] text-[var(--color-ink)] transition duration-150 hover:border-[var(--color-ink)] disabled:opacity-50"
         onClick={() => setOpen((current) => !current)}
       >
         <span className="truncate">{label}</span>
@@ -103,7 +103,7 @@ export function Select({
           id={listId}
           role="listbox"
           aria-multiselectable={multiple || undefined}
-          className="absolute z-30 mt-1 max-h-56 w-full min-w-40 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] py-1 shadow-sm"
+          className="absolute z-30 mt-1 max-h-56 w-full min-w-40 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-canvas)] py-1"
         >
           {options.map((option) => {
             const active = selected.includes(option.value)

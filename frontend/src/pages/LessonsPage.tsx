@@ -25,10 +25,12 @@ export function LessonsPage() {
 
   return (
     <div className="animate-rise space-y-4">
-      <Link to={`/projects/${projectId}`} className="text-[13px] text-[var(--color-accent)]">
+      <Link to={`/projects/${projectId}`} className="kicker text-[var(--color-muted)]">
         Voltar ao projeto
       </Link>
-      <h1 className="heading text-2xl font-semibold">Lições aprendidas</h1>
+      <p className="kicker text-[var(--color-accent)]">04</p>
+      <h1 className="heading text-2xl">Lições aprendidas</h1>
+      <div className="ruler" />
       <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar nas retrospectivas" />
       {filtered.length === 0 ? (
         <p className="text-sm text-[var(--color-muted)]">Nenhuma lição encontrada.</p>

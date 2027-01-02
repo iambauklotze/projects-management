@@ -164,10 +164,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
         task_ids = list(project.tasks.values_list("id", flat=True))
         historical_tasks = Task.history.filter(id__in=task_ids).select_related("history_user")[:80]
         for record in historical_tasks:
-            summary = f"{HISTORY_LABELS.get(record.history_type, 'alterou')} a tarefa “{record.title}”"
+            summary = f"{HISTORY_LABELS.get(record.history_type, 'alterou')} a tarefa MG-{record.id} “{record.title}”"
             previous = record.prev_record
             if record.history_type == "~" and previous and previous.column_id != record.column_id:
-                summary = f"moveu a tarefa “{record.title}”"
+                summary = f"moveu a tarefa MG-{record.id} “{record.title}”"
             entries.append(
                 {
                     "id": record.history_id,
@@ -540,6 +540,32 @@ def retro_evidence(project, cycle=None):
         "blocked_tasks": blocked,
         "materialized_risks": materialized,
     }
+
+
+class CalendarLoadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        start = request.query_params.get("start")
+        end = request.query_params.get("end")
+        if not start or not end:
+            return Response({"detail": "Informe start e end."}, status=400)
+        projects = projects_for(request.user)
+        project_id = request.query_params.get("project")
+        if project_id:
+            projects = projects.filter(pk=project_id)
+        days: dict[str, dict[str, int]] = {}
+        tasks = Task.objects.filter(project__in=projects, due_date__gte=start, due_date__lte=end)
+        for due in tasks.values_list("due_date", flat=True):
+            key = due.isoformat()
+            days.setdefault(key, {"tasks": 0, "milestones": 0})
+            days[key]["tasks"] += 1
+        milestones = Milestone.objects.filter(project__in=projects, due_date__gte=start, due_date__lte=end)
+        for due in milestones.values_list("due_date", flat=True):
+            key = due.isoformat()
+            days.setdefault(key, {"tasks": 0, "milestones": 0})
+            days[key]["milestones"] += 1
+        return Response({"days": days})
 
 
 class HealthView(APIView):

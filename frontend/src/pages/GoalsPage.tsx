@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Label, Select, Textarea } from '../components/ui/Input'
 import { ProgressRing } from '../components/ui/ProgressRing'
+import { DatePicker } from '../components/ui/DatePicker'
 import { TickProgress } from '../components/ui/TickProgress'
 import { confidenceLabel } from '../lib/health'
 
@@ -121,6 +122,10 @@ export function GoalsPage() {
             objective={objective}
             onAddKeyResult={addKeyResult}
             onConfidence={setConfidence}
+            onDates={async (id, data) => {
+              await api(`/api/objectives/${id}/`, { method: 'PATCH', body: JSON.stringify(data) })
+              await load()
+            }}
           />
         ))}
       </div>
@@ -132,10 +137,12 @@ function ObjectiveCard({
   objective,
   onAddKeyResult,
   onConfidence,
+  onDates,
 }: {
   objective: Objective
   onAddKeyResult: (objectiveId: number, title: string) => Promise<void>
   onConfidence: (id: number, confidence: Confidence) => Promise<void>
+  onDates: (id: number, data: { start_date?: string | null; target_date?: string | null }) => Promise<void>
 }) {
   const [krTitle, setKrTitle] = useState('')
 
@@ -147,6 +154,22 @@ function ObjectiveCard({
           <p className="mt-1 text-sm text-[var(--color-muted)]">{objective.description || 'Sem descrição.'}</p>
         </div>
         <ProgressRing value={objective.progress_percent} label="progresso" />
+      </div>
+      <div className="mt-3 grid gap-2 md:grid-cols-2">
+        <DatePicker
+          value={objective.start_date ?? ''}
+          rangeStart={objective.start_date ?? ''}
+          rangeEnd={objective.target_date ?? ''}
+          onChange={(iso) => void onDates(objective.id, { start_date: iso || null })}
+        />
+        <DatePicker
+          value={objective.target_date ?? ''}
+          minDate={objective.start_date ?? undefined}
+          rangeStart={objective.start_date ?? ''}
+          rangeEnd={objective.target_date ?? ''}
+          showRelative
+          onChange={(iso) => void onDates(objective.id, { target_date: iso || null })}
+        />
       </div>
       <ul className="mt-4 space-y-3">
         {objective.key_results.map((result) => (

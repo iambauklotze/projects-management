@@ -13,7 +13,7 @@ import type { BoardColumn, Priority, ProjectMember, Task } from '../../api/types
 import { priorityLabel } from '../../lib/labels'
 import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
-import { DateField } from '../ui/DateField'
+import { DatePicker } from '../ui/DatePicker'
 import { Input, Select } from '../ui/Input'
 
 type GroupBy = 'none' | 'status' | 'priority' | 'milestone'
@@ -227,8 +227,12 @@ function ListRow({
           </option>
         ))}
       </Select>
-      <DateField
+      <DatePicker
         value={task.due_date ?? ''}
+        projectId={task.project}
+        minDate={task.start_date ?? undefined}
+        showRelative
+        completedAt={task.completed_at}
         onChange={(iso) => void onPatch(task.id, { due_date: iso || null })}
       />
     </div>

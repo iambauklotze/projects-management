@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import type { Risk } from '../../api/types'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
+import { DatePicker } from '../ui/DatePicker'
 import { Input, Select } from '../ui/Input'
 
 const levels = ['low', 'medium', 'high'] as const
@@ -80,7 +81,7 @@ export function RiskBoard({
         </div>
         <ul className="space-y-2">
           {sorted.map((risk) => (
-            <li key={risk.id} className="grid gap-2 rounded-[var(--radius-md)] border border-[var(--color-line)] p-3 md:grid-cols-[1fr_9.5rem_9.5rem_10rem_9rem]">
+            <li key={risk.id} className="grid gap-2 rounded-[var(--radius-md)] border border-[var(--color-line)] p-3 md:grid-cols-[1fr_9.5rem_9.5rem_10rem_9rem_11rem]">
               <div>
                 <p className="font-medium">{risk.title}</p>
                 <p className="text-xs text-[var(--color-muted)]">Exposição {risk.exposure}</p>
@@ -107,6 +108,11 @@ export function RiskBoard({
                 <option value="transfer">Transferir</option>
                 <option value="accept">Aceitar</option>
               </Select>
+              <DatePicker
+                value={risk.review_date ?? ''}
+                projectId={risk.project}
+                onChange={(iso) => void onPatch(risk.id, { review_date: iso || null })}
+              />
             </li>
           ))}
         </ul>

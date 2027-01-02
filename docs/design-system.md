@@ -44,7 +44,8 @@ O modo claro mantém o papel quente e o mesmo latão, escurecido para contraste.
 ## Componentes
 
 - Botão principal: contorno fino, caixa alta. O preenchimento no hover usa a tinta, não o latão.
-- `Button`, `Input`, `Select`, `DateField`, `Badge`, `Card`, `PageHeader` e `TickProgress` em `frontend/src/components/ui`.
+- `Button`, `Input`, `Select`, `DatePicker`, `Badge`, `Card`, `PageHeader` e `TickProgress` em `frontend/src/components/ui`.
+- O seletor de data aceita digitação rápida (`15`, `15/2`, `hoje`, `seg`, `+3d`) e abre um calendário mensal com a carga de tarefas e marcos do dia.
 - Cantos de 2px. Sem sombra.
 - Datas em pt-BR. Duração sem dado útil aparece como `—`.
 

@@ -25,11 +25,13 @@ export function CalendarView({
   milestones,
   onOpenTask,
   onMoveDue,
+  onCreateOnDay,
 }: {
   tasks: Task[]
   milestones: Milestone[]
   onOpenTask?: (task: Task) => void
   onMoveDue: (taskId: number, due: string) => Promise<void>
+  onCreateOnDay?: (day: string) => Promise<void>
 }) {
   const [cursor, setCursor] = useState(todayIso())
   const [mode, setMode] = useState<'month' | 'week'>('month')
@@ -103,11 +105,18 @@ export function CalendarView({
                 const taskId = Number(event.dataTransfer.getData('text/task-id'))
                 if (taskId) void onMoveDue(taskId, day)
               }}
+              onClick={() => {
+                if (dayTasks.length === 0 && dayMarks.length === 0) void onCreateOnDay?.(day)
+              }}
             >
               <div className="mb-1 text-xs text-[var(--color-muted)]">{parseIso(day).getDate()}</div>
               <div className="space-y-1">
                 {dayMarks.map((item) => (
-                  <div key={`m-${item.id}`} className="truncate rounded-[4px] bg-[var(--color-amber-soft)] px-1 text-[10px] text-[var(--color-amber)]">
+                  <div
+                    key={`m-${item.id}`}
+                    className="truncate rounded-[4px] bg-[var(--color-amber-soft)] px-1 text-[10px] text-[var(--color-amber)]"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     {item.title}
                   </div>
                 ))}
@@ -116,7 +125,10 @@ export function CalendarView({
                     key={task.id}
                     draggable
                     onDragStart={(event) => event.dataTransfer.setData('text/task-id', String(task.id))}
-                    onClick={() => onOpenTask?.(task)}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onOpenTask?.(task)
+                    }}
                     className={`block w-full truncate rounded-[2px] px-1 text-left text-[10px] ${categoryClass[task.project_category]} ${
                       isOverdue(task.due_date, task.completed_at) ? 'ring-1 ring-[var(--color-rose)]' : ''
                     }`}

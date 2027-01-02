@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { api } from '../../api/client'
 import type { Task } from '../../api/types'
 import { Button } from '../ui/Button'
-import { DateField } from '../ui/DateField'
+import { DatePicker } from '../ui/DatePicker'
 import { Input, Label, Select, Textarea } from '../ui/Input'
 
 export function TaskDrawer({
@@ -24,6 +24,9 @@ export function TaskDrawer({
   const [priority, setPriority] = useState(task.priority)
   const [startDate, setStartDate] = useState(task.start_date ?? '')
   const [dueDate, setDueDate] = useState(task.due_date ?? '')
+  const [dueMonth, setDueMonth] = useState(task.start_date ?? '')
+  const [openDue, setOpenDue] = useState(false)
+  const dateError = startDate && dueDate && dueDate < startDate ? 'O prazo não pode ser antes do início.' : ''
   const [blockedBy, setBlockedBy] = useState<number[]>(task.blocked_by_ids)
   const [itemTitle, setItemTitle] = useState('')
   const [error, setError] = useState('')
@@ -34,6 +37,7 @@ export function TaskDrawer({
     setPriority(task.priority)
     setStartDate(task.start_date ?? '')
     setDueDate(task.due_date ?? '')
+    setDueMonth(task.start_date ?? '')
     setBlockedBy(task.blocked_by_ids)
   }, [task])
 
@@ -45,9 +49,28 @@ export function TaskDrawer({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  async function saveDates(nextStart: string, nextDue: string) {
+    if (nextStart && nextDue && nextDue < nextStart) return
+    setStartDate(nextStart)
+    setDueDate(nextDue)
+    try {
+      await api(`/api/tasks/${task.id}/`, {
+        method: 'PATCH',
+        body: JSON.stringify({ start_date: nextStart || null, due_date: nextDue || null }),
+      })
+      await onChanged()
+    } catch {
+      setError('Não foi possível salvar as datas.')
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault()
     setError('')
+    if (dateError) {
+      setError(dateError)
+      return
+    }
     try {
       await api(`/api/tasks/${task.id}/`, {
         method: 'PATCH',
@@ -142,11 +165,38 @@ export function TaskDrawer({
           </div>
           <div>
             <Label htmlFor="task-start">Início</Label>
-            <DateField id="task-start" value={startDate} onChange={setStartDate} />
+            <DatePicker
+              id="task-start"
+              value={startDate}
+              projectId={task.project}
+              rangeStart={startDate}
+              rangeEnd={dueDate}
+              onChange={(iso) => {
+                setDueMonth(iso)
+                setOpenDue(Boolean(iso))
+                void saveDates(iso, dueDate)
+              }}
+            />
           </div>
           <div>
             <Label htmlFor="task-due">Prazo</Label>
-            <DateField id="task-due" value={dueDate} onChange={setDueDate} />
+            <DatePicker
+              id="task-due"
+              value={dueDate}
+              projectId={task.project}
+              minDate={startDate || undefined}
+              rangeStart={startDate}
+              rangeEnd={dueDate}
+              openMonth={dueMonth || undefined}
+              autoOpen={openDue}
+              showRelative
+              completedAt={task.completed_at}
+              onChange={(iso) => {
+                setOpenDue(false)
+                void saveDates(startDate, iso)
+              }}
+            />
+            {dateError ? <p className="mt-1 text-[12px] text-[var(--color-rose)]">{dateError}</p> : null}
           </div>
           <div>
             <Label htmlFor="task-blockers">Bloqueada por</Label>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
-import type { Milestone, Paginated, Task } from '../api/types'
+import type { Milestone, Paginated, Project, Task } from '../api/types'
 import { PageSkeleton } from '../components/ui/Skeleton'
 import { CalendarView } from '../components/views/CalendarView'
 
@@ -36,6 +36,23 @@ export function CalendarPage() {
         milestones={milestones}
         onMoveDue={async (taskId, due) => {
           await api(`/api/tasks/${taskId}/`, { method: 'PATCH', body: JSON.stringify({ due_date: due }) })
+          await load()
+        }}
+        onCreateOnDay={async (day) => {
+          const projects = await api<Paginated<Project>>('/api/projects/?page_size=1')
+          const project = projects.results[0]
+          if (!project) return
+          const todo = project.columns.find((column) => column.slug === 'todo') ?? project.columns[0]
+          await api('/api/tasks/', {
+            method: 'POST',
+            body: JSON.stringify({
+              project: project.id,
+              column: todo.id,
+              title: 'Nova tarefa',
+              owner: project.owner,
+              due_date: day,
+            }),
+          })
           await load()
         }}
       />

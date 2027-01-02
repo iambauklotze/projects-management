@@ -7,6 +7,7 @@ import { TaskDrawer } from '../components/tasks/TaskDrawer'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { DatePicker } from '../components/ui/DatePicker'
 import { Input } from '../components/ui/Input'
 import { PageSkeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/useToast'
@@ -289,6 +290,29 @@ export function ProjectPage() {
               </option>
             ))}
           </Select>
+          {cycles.find((cycle) => String(cycle.id) === cycleFilter) ? (
+            <div className="flex flex-wrap gap-2">
+              <DatePicker
+                value={cycles.find((cycle) => String(cycle.id) === cycleFilter)?.starts_on ?? ''}
+                projectId={project.id}
+                onChange={(iso) => {
+                  const cycle = cycles.find((item) => String(item.id) === cycleFilter)
+                  if (!cycle || !iso) return
+                  void api(`/api/cycles/${cycle.id}/`, { method: 'PATCH', body: JSON.stringify({ starts_on: iso }) }).then(() => load())
+                }}
+              />
+              <DatePicker
+                value={cycles.find((cycle) => String(cycle.id) === cycleFilter)?.ends_on ?? ''}
+                projectId={project.id}
+                minDate={cycles.find((cycle) => String(cycle.id) === cycleFilter)?.starts_on}
+                onChange={(iso) => {
+                  const cycle = cycles.find((item) => String(item.id) === cycleFilter)
+                  if (!cycle || !iso) return
+                  void api(`/api/cycles/${cycle.id}/`, { method: 'PATCH', body: JSON.stringify({ ends_on: iso }) }).then(() => load())
+                }}
+              />
+            </div>
+          ) : null}
           {cycles.find((cycle) => cycle.status === 'active') ? (
             <Button
               variant="secondary"
@@ -402,12 +426,47 @@ export function ProjectPage() {
           </div>
         </Card>
       ) : null}
+      {milestones.length ? (
+        <Card className="space-y-2 p-4">
+          <h2 className="font-semibold">Marcos</h2>
+          {milestones.map((milestone) => (
+            <div key={milestone.id} className="grid gap-2 md:grid-cols-[1fr_12rem] md:items-center">
+              <p className="text-sm">{milestone.title}</p>
+              <DatePicker
+                value={milestone.due_date ?? ''}
+                projectId={project.id}
+                onChange={(iso) => {
+                  void api(`/api/milestones/${milestone.id}/`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ due_date: iso || null }),
+                  }).then(() => load())
+                }}
+              />
+            </div>
+          ))}
+        </Card>
+      ) : null}
+
       {view === 'calendar' ? (
         <CalendarView
           tasks={tasks}
           milestones={milestones}
           onOpenTask={(task) => setSelectedId(task.id)}
           onMoveDue={(taskId, due) => patchTask(taskId, { due_date: due })}
+          onCreateOnDay={async (day) => {
+            const todo = project.columns.find((column) => column.slug === 'todo') ?? project.columns[0]
+            await api('/api/tasks/', {
+              method: 'POST',
+              body: JSON.stringify({
+                project: project.id,
+                column: todo.id,
+                title: 'Nova tarefa',
+                owner: project.owner,
+                due_date: day,
+              }),
+            })
+            await load()
+          }}
         />
       ) : null}
 

@@ -542,6 +542,32 @@ def retro_evidence(project, cycle=None):
     }
 
 
+class CalendarLoadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        start = request.query_params.get("start")
+        end = request.query_params.get("end")
+        if not start or not end:
+            return Response({"detail": "Informe start e end."}, status=400)
+        projects = projects_for(request.user)
+        project_id = request.query_params.get("project")
+        if project_id:
+            projects = projects.filter(pk=project_id)
+        days: dict[str, dict[str, int]] = {}
+        tasks = Task.objects.filter(project__in=projects, due_date__gte=start, due_date__lte=end)
+        for due in tasks.values_list("due_date", flat=True):
+            key = due.isoformat()
+            days.setdefault(key, {"tasks": 0, "milestones": 0})
+            days[key]["tasks"] += 1
+        milestones = Milestone.objects.filter(project__in=projects, due_date__gte=start, due_date__lte=end)
+        for due in milestones.values_list("due_date", flat=True):
+            key = due.isoformat()
+            days.setdefault(key, {"tasks": 0, "milestones": 0})
+            days[key]["milestones"] += 1
+        return Response({"days": days})
+
+
 class HealthView(APIView):
     authentication_classes = []
     permission_classes = []

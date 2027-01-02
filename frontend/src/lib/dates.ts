@@ -79,6 +79,88 @@ export function formatDue(value: string | null | undefined, completedAt?: string
   return formatDate(iso)
 }
 
+const WEEKDAYS: Record<string, number> = {
+  dom: 0,
+  domingo: 0,
+  seg: 1,
+  segunda: 1,
+  ter: 2,
+  terca: 2,
+  terça: 2,
+  qua: 3,
+  quarta: 3,
+  qui: 4,
+  quinta: 4,
+  sex: 5,
+  sexta: 5,
+  sab: 6,
+  sabado: 6,
+  sáb: 6,
+  sábado: 6,
+}
+
+function validDate(year: number, month: number, day: number): string | null {
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
+  return toIso(date)
+}
+
+function upcomingMonthDay(day: number, month: number, today: string): string | null {
+  const year = parseIso(today).getFullYear()
+  const candidate = validDate(year, month, day)
+  if (!candidate) return null
+  if (candidate < today) return validDate(year + 1, month, day)
+  return candidate
+}
+
+function nextWeekday(target: number, today: string): string {
+  const current = parseIso(today).getDay()
+  const delta = (target - current + 7) % 7 || 7
+  return addDays(today, delta)
+}
+
+export function parseQuickDate(value: string, today = todayIso()): string | null {
+  const raw = value.trim().toLowerCase()
+  if (!raw) return null
+  if (raw === 'hoje') return today
+  if (raw === 'amanha' || raw === 'amanhã') return addDays(today, 1)
+  if (WEEKDAYS[raw] !== undefined) return nextWeekday(WEEKDAYS[raw], today)
+
+  const relative = /^\+(\d+)([ds])$/.exec(raw)
+  if (relative) {
+    const amount = Number(relative[1])
+    return addDays(today, relative[2] === 's' ? amount * 7 : amount)
+  }
+
+  const full = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw)
+  if (full) return validDate(Number(full[3]), Number(full[2]), Number(full[1]))
+
+  const dayMonth = /^(\d{1,2})\/(\d{1,2})$/.exec(raw)
+  if (dayMonth) return upcomingMonthDay(Number(dayMonth[1]), Number(dayMonth[2]), today)
+
+  const dayOnly = /^(\d{1,2})$/.exec(raw)
+  if (dayOnly) {
+    const day = Number(dayOnly[1])
+    const current = parseIso(today)
+    const thisMonth = validDate(current.getFullYear(), current.getMonth() + 1, day)
+    if (thisMonth && thisMonth >= today) return thisMonth
+    const next = new Date(current.getFullYear(), current.getMonth() + 1, 1)
+    return validDate(next.getFullYear(), next.getMonth() + 1, day)
+  }
+
+  return parsePtBrDate(value)
+}
+
+export function relativeDueLabel(value: string, completedAt?: string | null, today = todayIso()): string {
+  if (completedAt) return formatDate(value)
+  const delta = diffDays(today, value)
+  if (delta === 0) return 'hoje'
+  if (delta === 1) return 'amanhã'
+  if (delta > 1) return `em ${delta} dias`
+  const late = Math.abs(delta)
+  return late === 1 ? 'atrasada 1 dia' : `atrasada ${late} dias`
+}
+
 export function parsePtBrDate(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return null

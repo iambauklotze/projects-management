@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Cycle, HistoryEntry, Metrics, Milestone, Objective, Paginated, Project, ProjectHealth, ProjectView, Retrospective, Risk, Task } from '../api/types'
 import { KanbanBoard } from '../components/kanban/KanbanBoard'
@@ -27,6 +27,7 @@ import { readProjectView, writeProjectView } from '../lib/viewPrefs'
 
 export function ProjectPage() {
   const { projectId } = useParams()
+  const [params, setParams] = useSearchParams()
   const id = Number(projectId)
   const [project, setProject] = useState<Project | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
@@ -97,6 +98,21 @@ export function ProjectPage() {
   })
 
   const selected = tasks.find((task) => task.id === selectedId) ?? null
+
+  useEffect(() => {
+    const raw = params.get('tarefa')
+    if (!raw) return
+    const taskId = Number(raw)
+    if (tasks.some((task) => task.id === taskId)) setSelectedId(taskId)
+  }, [params, tasks])
+
+  function closeTask() {
+    setSelectedId(null)
+    if (!params.has('tarefa')) return
+    const next = new URLSearchParams(params)
+    next.delete('tarefa')
+    setParams(next, { replace: true })
+  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -177,7 +193,7 @@ export function ProjectPage() {
   }
 
   async function deleteTask(task: Task) {
-    setSelectedId(null)
+    closeTask()
     setTasks((current) => current.filter((item) => item.id !== task.id))
     let undone = false
     toast.push('Tarefa excluída', () => {
@@ -493,7 +509,7 @@ export function ProjectPage() {
         <TaskDrawer
           task={selected}
           tasks={tasks}
-          onClose={() => setSelectedId(null)}
+          onClose={closeTask}
           onChanged={async () => {
             await load()
           }}

@@ -32,7 +32,8 @@ O modo claro mantém o papel quente e o mesmo latão, escurecido para contraste.
 - A barra lateral agrupa projetos, metas e calendário. A paleta `Ctrl/Cmd+K` troca de tela sem mouse.
 - O projeto abre com título, estado ao vivo, criação rápida de tarefa e uma faixa de métricas.
 - As visões Quadro, Lista, Linha do tempo, Calendário, Saúde, Riscos e Retrospectiva ficam na mesma faixa de abas, sobre os mesmos dados.
-- O cartão do quadro mostra o identificador em mono, o título, a prioridade e o prazo.
+- O cartão do quadro, a lista, a busca, a paleta e o histórico usam o identificador `MG-` seguido do número da tarefa.
+- O painel da tarefa salva título, descrição, prioridade, datas, bloqueios e checklist ao alterar o campo. O indicador `Salvo` confirma o salvamento.
 
 ## Assinatura
 
@@ -45,7 +46,7 @@ O modo claro mantém o papel quente e o mesmo latão, escurecido para contraste.
 
 - Botão principal: contorno fino, caixa alta. O preenchimento no hover usa a tinta, não o latão.
 - `Button`, `Input`, `Select`, `DatePicker`, `Badge`, `Card`, `PageHeader` e `TickProgress` em `frontend/src/components/ui`.
-- O seletor de data aceita digitação rápida (`15`, `15/2`, `hoje`, `seg`, `+3d`) e abre um calendário mensal com a carga de tarefas e marcos do dia.
+- O seletor de data aceita digitação rápida (`15`, `15/2`, `hoje`, `seg`, `+3d`) e abre um calendário mensal com a carga de tarefas e marcos do dia. Os atalhos ficam numa coluna à esquerda; em tela estreita, numa linha rolável acima do calendário. O painel vira ou desloca para caber na viewport, e o rodapé mostra a data selecionada por extenso.
 - Cantos de 2px. Sem sombra.
 - Datas em pt-BR. Duração sem dado útil aparece como `—`.
 

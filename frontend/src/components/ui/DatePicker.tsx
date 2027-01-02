@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../../api/client'
 import {
@@ -18,6 +18,23 @@ import {
 interface DayLoad {
   tasks: number
   milestones: number
+}
+
+const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+
+function sentence(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+function longDate(value: string): string {
+  return sentence(
+    parseIso(value).toLocaleDateString('pt-BR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+  )
 }
 
 export function DatePicker({
@@ -51,8 +68,11 @@ export function DatePicker({
   const [cursor, setCursor] = useState(value || openMonth || today)
   const [focusDay, setFocusDay] = useState(value || today)
   const [load, setLoad] = useState<Record<string, DayLoad>>({})
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 560)
   const root = useRef<HTMLDivElement>(null)
-  const [box, setBox] = useState({ top: 0, left: 0 })
+  const panel = useRef<HTMLDivElement>(null)
+  const holdFocus = useRef(false)
+  const [box, setBox] = useState({ top: 0, left: 0, width: 496 })
 
   useEffect(() => {
     setText(value ? formatDate(value, 'numeric') : '')
@@ -71,12 +91,39 @@ export function DatePicker({
   }, [openMonth])
 
   useEffect(() => {
-    if (!open || !root.current) return
-    const rect = root.current.getBoundingClientRect()
-    const width = 288
-    const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8)
-    setBox({ top: rect.bottom + 4, left })
-  }, [open])
+    function onResize() {
+      setNarrow(window.innerWidth < 560)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    function place() {
+      if (!root.current) return
+      const rect = root.current.getBoundingClientRect()
+      const pad = 8
+      const width = Math.min(narrow ? window.innerWidth - pad * 2 : 496, window.innerWidth - pad * 2)
+      const height = panel.current?.offsetHeight || 360
+      let left = rect.left
+      if (left + width > window.innerWidth - pad) left = rect.right - width
+      left = Math.min(Math.max(pad, left), Math.max(pad, window.innerWidth - width - pad))
+      let top = rect.bottom + 8
+      if (top + height > window.innerHeight - pad) {
+        const above = rect.top - height - 8
+        top = above >= pad ? above : Math.max(pad, window.innerHeight - height - pad)
+      }
+      setBox({ top, left, width })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open, cursor, narrow, value])
 
   useEffect(() => {
     if (!open) return
@@ -112,8 +159,12 @@ export function DatePicker({
   }
 
   function applyTyped() {
+    if (holdFocus.current) {
+      holdFocus.current = false
+      return
+    }
     if (!text.trim()) {
-      onChange('')
+      if (value) onChange('')
       return
     }
     const iso = parseQuickDate(text)
@@ -121,7 +172,7 @@ export function DatePicker({
       setText(value ? formatDate(value, 'numeric') : '')
       return
     }
-    onChange(iso)
+    if (iso !== value) onChange(iso)
     setText(formatDate(iso, 'numeric'))
   }
 
@@ -168,15 +219,22 @@ export function DatePicker({
     { label: 'Fim do mês', iso: endOfMonth(today) },
   ]
 
+  const shortcutClass = (active: boolean) =>
+    `flex h-9 shrink-0 items-center whitespace-nowrap px-2.5 text-left text-[13px] transition-colors ${
+      active
+        ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
+        : 'text-[var(--color-muted)] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]'
+    }`
+
   return (
     <div ref={root} className="relative">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-[8.5rem] flex-wrap items-center gap-x-2 gap-y-1">
         <input
           id={id}
           value={text}
           placeholder="dd/mm/aaaa"
           autoComplete="off"
-          className="w-full rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-transparent px-2.5 py-1.5 text-[13px] text-[var(--color-ink)] outline-none placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]"
+          className="min-w-[7.25rem] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-transparent px-2.5 py-1.5 text-[13px] text-[var(--color-ink)] outline-none placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]"
           onChange={(event) => setText(event.target.value)}
           onFocus={() => setOpen(true)}
           onBlur={applyTyped}
@@ -197,83 +255,138 @@ export function DatePicker({
           <span className="shrink-0 text-[11px] text-[var(--color-muted)]">{relativeDueLabel(value, completedAt)}</span>
         ) : null}
       </div>
-      {open ? createPortal(
-        <div
-          data-date-picker
-          role="dialog"
-          aria-label="Calendário"
-          className="fixed z-50 w-72 border border-[var(--color-line)] bg-[var(--color-canvas)] p-2"
-          style={{ top: box.top, left: box.left }}
-          onKeyDown={onGridKey}
-        >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <button type="button" className="px-1 text-[var(--color-muted)]" aria-label="Mês anterior" onClick={() => shiftMonth(-1)}>
-              ‹
-            </button>
-            <p className="kicker text-[var(--color-ink)]">{monthLabel(cursor)}</p>
-            <button type="button" className="px-1 text-[var(--color-muted)]" aria-label="Próximo mês" onClick={() => shiftMonth(1)}>
-              ›
-            </button>
-          </div>
-          <div className="mb-2 flex flex-wrap gap-1">
-            {shortcuts.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                className="border border-[var(--color-line)] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[var(--color-muted)] hover:text-[var(--color-ink)]"
-                onClick={() => commit(item.iso)}
-              >
-                {item.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="border border-[var(--color-line)] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[var(--color-muted)]"
-              onClick={() => commit('')}
+      {open
+        ? createPortal(
+            <div
+              ref={panel}
+              data-date-picker
+              role="dialog"
+              aria-label="Calendário"
+              className="fixed z-50 border border-[var(--color-line)] bg-[var(--color-paper-raised)] p-4"
+              style={{ top: box.top, left: box.left, width: box.width }}
+              onMouseDown={() => {
+                holdFocus.current = true
+              }}
+              onKeyDown={onGridKey}
             >
-              Limpar
-            </button>
-          </div>
-          <div role="grid" aria-label="Dias do mês" className="grid grid-cols-7 gap-0.5">
-            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((label) => (
-              <div key={label} className="py-1 text-center text-[10px] text-[var(--color-muted)]">
-                {label}
+              {narrow ? (
+                <div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+                  {shortcuts.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      disabled={Boolean(minDate && item.iso < minDate)}
+                      className={`${shortcutClass(item.iso === value)} border border-[var(--color-line)] disabled:opacity-40`}
+                      onClick={() => commit(item.iso)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={`${shortcutClass(false)} border border-[var(--color-line)]`}
+                    onClick={() => commit('')}
+                  >
+                    Limpar
+                  </button>
+                </div>
+              ) : null}
+              <div className={narrow ? '' : 'flex gap-4'}>
+                {narrow ? null : (
+                  <div className="flex w-44 shrink-0 flex-col gap-1 border-r border-[var(--color-line)] pr-4">
+                    {shortcuts.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        disabled={Boolean(minDate && item.iso < minDate)}
+                        className={`${shortcutClass(item.iso === value)} w-full disabled:opacity-40`}
+                        onClick={() => commit(item.iso)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                    <div className="mt-auto border-t border-[var(--color-line)] pt-2">
+                      <button type="button" className={`${shortcutClass(false)} w-full`} onClick={() => commit('')}>
+                        Limpar
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div className={narrow ? 'mx-auto w-[252px] max-w-full' : 'min-w-0 flex-1'}>
+                  <div className="mx-auto w-[252px] max-w-full">
+                  <div className="mb-2 grid h-9 grid-cols-[36px_1fr_36px] items-center">
+                    <button
+                      type="button"
+                      className="flex h-9 w-9 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-accent)]"
+                      aria-label="Mês anterior"
+                      onClick={() => shiftMonth(-1)}
+                    >
+                      ‹
+                    </button>
+                    <p className="text-center text-[13px] font-medium text-[var(--color-ink)]">{sentence(monthLabel(cursor))}</p>
+                    <button
+                      type="button"
+                      className="flex h-9 w-9 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-accent)]"
+                      aria-label="Próximo mês"
+                      onClick={() => shiftMonth(1)}
+                    >
+                      ›
+                    </button>
+                  </div>
+                  <div role="grid" aria-label="Dias do mês" className="grid grid-cols-7">
+                    {WEEKDAYS.map((label) => (
+                      <div key={label} className="flex h-8 items-center justify-center text-[11px] text-[var(--color-muted)]">
+                        {label}
+                      </div>
+                    ))}
+                    {days.map((day) => {
+                      const outside = parseIso(day).getMonth() !== parseIso(cursor).getMonth()
+                      const inRange = Boolean(rangeStart && rangeEnd && day >= rangeStart && day <= rangeEnd)
+                      const blocked = Boolean(minDate && day < minDate)
+                      const counts = load[day]
+                      const selected = day === value
+                      const focused = day === focusDay
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          role="gridcell"
+                          aria-label={formatDate(day, 'numeric')}
+                          aria-selected={selected}
+                          disabled={blocked}
+                          title={blocked ? 'Antes do início' : undefined}
+                          className={`flex h-9 w-9 flex-col items-center justify-center ${
+                            outside && !inRange && !selected ? 'opacity-40' : ''
+                          } ${selected ? 'bg-[var(--color-accent)] text-[var(--color-accent-fg)]' : inRange ? 'bg-[color-mix(in_srgb,var(--color-accent)_24%,transparent)] text-[var(--color-ink)]' : 'text-[var(--color-ink)]'} ${
+                            !selected && day === today ? 'text-[var(--color-accent)]' : ''
+                          } ${focused && !selected ? 'outline outline-1 outline-[var(--color-accent)]' : ''} ${
+                            blocked
+                              ? 'cursor-not-allowed opacity-30'
+                              : selected
+                                ? ''
+                                : 'hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]'
+                          }`}
+                          onClick={() => commit(day)}
+                        >
+                          <span className="text-[12px] leading-none tabular-nums">{parseIso(day).getDate()}</span>
+                          <span className="mt-1 flex h-1 items-center justify-center gap-0.5" aria-hidden="true">
+                            {counts?.tasks ? <span className={`h-1 w-1 ${selected ? 'bg-[var(--color-accent-fg)]' : 'bg-[var(--color-ink)]'}`} /> : null}
+                            {counts?.milestones ? <span className={`h-1 w-1 ${selected ? 'bg-[var(--color-accent-fg)]' : 'bg-[var(--color-accent)]'}`} /> : null}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  </div>
+                </div>
               </div>
-            ))}
-            {days.map((day) => {
-              const outside = parseIso(day).getMonth() !== parseIso(cursor).getMonth()
-              const inRange = Boolean(rangeStart && rangeEnd && day >= rangeStart && day <= rangeEnd)
-              const blocked = Boolean(minDate && day < minDate)
-              const counts = load[day]
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  role="gridcell"
-                  aria-label={formatDate(day, 'numeric')}
-                  aria-selected={day === value}
-                  disabled={blocked}
-                  className={`min-h-8 px-0.5 text-[11px] ${outside ? 'opacity-40' : ''} ${
-                    day === today ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink)]'
-                  } ${day === value || day === focusDay ? 'border border-[var(--color-accent)]' : 'border border-transparent'} ${
-                    inRange ? 'bg-[var(--color-accent-soft)]' : ''
-                  }`}
-                  onClick={() => commit(day)}
-                >
-                  <span>{parseIso(day).getDate()}</span>
-                  {counts?.tasks || counts?.milestones ? (
-                    <span className="mt-0.5 flex justify-center gap-0.5" aria-hidden="true">
-                      {counts.tasks ? <span className="h-1 w-1 bg-[var(--color-ink)]" /> : null}
-                      {counts.milestones ? <span className="h-1 w-1 bg-[var(--color-accent)]" /> : null}
-                    </span>
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
-        </div>,
-        document.body,
-      ) : null}
+              <p className="mt-4 border-t border-[var(--color-line)] pt-3 text-[12px] text-[var(--color-muted)]">
+                {value ? longDate(value) : 'Nenhuma data selecionada'}
+              </p>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

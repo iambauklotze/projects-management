@@ -38,7 +38,7 @@ function TaskCard({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }
       {...attributes}
       {...listeners}
     >
-      <p className="kicker text-[var(--color-muted)]">T-{task.id}</p>
+      <p className="kicker text-[var(--color-muted)]">MG-{task.id}</p>
       <div className="mt-1 flex items-start justify-between gap-2">
         <p className="text-sm font-medium">{task.title}</p>
         <Badge tone={priorityTone[task.priority]}>{priorityLabel[task.priority]}</Badge>

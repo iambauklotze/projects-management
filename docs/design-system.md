@@ -51,5 +51,5 @@ O modo claro mantém o papel quente e o mesmo latão, escurecido para contraste.
 ## Atalhos
 
 - `Ctrl/Cmd+K`: paleta de comandos.
-- `C`: foca “Nova tarefa” no projeto.
+- `C`: foca “Nova tarefa” no projeto. O campo mostra a tecla `C` à direita enquanto está vazio e sem foco.
 - `Esc`: fecha o painel da tarefa e a paleta.

@@ -42,6 +42,7 @@ export function ProjectPage() {
   const [carryOver, setCarryOver] = useState<Array<{ id: number; title: string }>>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
+  const [titleFocused, setTitleFocused] = useState(false)
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
   const [view, setView] = useState<ProjectView>(() => (id ? readProjectView(id) : 'board'))
@@ -235,13 +236,27 @@ export function ProjectPage() {
           <div className="ruler mt-3" />
         </div>
         <form className="flex w-full max-w-md gap-2" onSubmit={(event) => void createTask(event)}>
-          <Input
-            ref={titleRef}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Nova tarefa  ·  C"
-            aria-label="Nova tarefa"
-          />
+          <div className="relative min-w-0 flex-1">
+            <Input
+              ref={titleRef}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              onFocus={() => setTitleFocused(true)}
+              onBlur={() => setTitleFocused(false)}
+              placeholder="Nova tarefa"
+              aria-label="Nova tarefa"
+              className="pr-9"
+            />
+            {!titleFocused && !title ? (
+              <kbd
+                title="Atalho: C"
+                aria-label="Atalho: C"
+                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[2px] border border-[var(--color-line)] px-1 font-mono text-[10px] text-[var(--color-muted)] opacity-70"
+              >
+                C
+              </kbd>
+            ) : null}
+          </div>
           <Button type="submit">Adicionar</Button>
         </form>
       </div>

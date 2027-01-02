@@ -1,6 +1,6 @@
-# Princípios de produto do Nexo
+# Princípios de produto do Magnetar Projects Management
 
-Este documento registra o que o Nexo escolhe manter, o que evita e por quê. A fundação do código já aponta para estes princípios, mesmo quando a primeira interface ainda cobre só o núcleo.
+Este documento registra o que o Magnetar escolhe manter, o que evita e por quê. A fundação do código já aponta para estes princípios, mesmo quando a primeira interface ainda cobre só o núcleo.
 
 ## O que mantemos
 

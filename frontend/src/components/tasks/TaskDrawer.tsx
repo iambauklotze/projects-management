@@ -93,7 +93,7 @@ export function TaskDrawer({
       >
         <form className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-5" onSubmit={(event) => void save(event)}>
           <div className="flex items-center justify-between">
-            <p className="font-mono text-[11px] text-[var(--color-muted)]">NX-{task.id}</p>
+            <p className="font-mono text-[11px] text-[var(--color-muted)]">MG-{task.id}</p>
             <button type="button" onClick={onClose} aria-label="Fechar">
               <X size={16} />
             </button>

@@ -1,10 +1,10 @@
-# Nexo
+# Magnetar Projects Management
 
 [![CI](https://github.com/iambauklotze/projects-management/actions/workflows/ci.yml/badge.svg)](https://github.com/iambauklotze/projects-management/actions/workflows/ci.yml)
 
 Aplicação web para gerenciar projetos acadêmicos, profissionais e pessoais. O dono do produto é Luiz Eduardo, desenvolvedor brasileiro aprendendo no caminho.
 
-O Nexo junta o que costuma funcionar na gestão de projetos hoje — fluxo visível, prioridade, métricas reais, histórico — e deixa de fora o que costuma falhar. Os princípios estão em [`docs/principios.md`](docs/principios.md).
+O Magnetar junta o que costuma funcionar na gestão de projetos hoje — fluxo visível, prioridade, métricas reais, histórico — e deixa de fora o que costuma falhar. Os princípios estão em [`docs/principios.md`](docs/principios.md).
 
 ## Por que monorepo
 
@@ -100,7 +100,7 @@ Abra http://localhost:5173 no navegador do Windows. O Vite encaminha `/api` e `/
 `python manage.py seed_demo` só funciona com `DJANGO_DEBUG=true`. Ele é idempotente: pode rodar de novo sem duplicar o projeto.
 
 - Usuário: `teste`
-- Senha: `teste-nexo-123`
+- Senha: `teste-magnetar-123`
 
 Esse usuário é marcado com o nome `TESTE` e cria o projeto `[TESTE] Projeto demo`. Não use essas credenciais no VPS.
 

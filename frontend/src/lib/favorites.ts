@@ -1,4 +1,4 @@
-const KEY = 'nexo-favorites'
+const KEY = 'magnetar-favorites'
 
 export function readFavorites(): number[] {
   try {

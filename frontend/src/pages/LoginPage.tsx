@@ -6,7 +6,7 @@ import { useAuth } from '../auth/useAuth'
 import { Logo } from '../components/brand/Logo'
 import { Button } from '../components/ui/Button'
 import { Input, Label } from '../components/ui/Input'
-import { APP_NAME } from '../lib/brand'
+import { APP_TITLE } from '../lib/brand'
 import { useTheme } from '../theme/useTheme'
 
 export function LoginPage() {
@@ -43,7 +43,7 @@ export function LoginPage() {
         </div>
         <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-12 py-16 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl">
-            <p className="kicker text-[var(--color-accent)]">01 — Gestão de projetos</p>
+            <p className="kicker text-[var(--color-accent)]">01 — {APP_TITLE}</p>
             <h1 className="heading mt-4 text-4xl md:text-6xl">O trabalho visível, sem relatório manual.</h1>
             <p className="mt-5 max-w-md text-sm leading-7 text-[var(--color-muted)]">
               Projetos, fluxo, riscos e metas no mesmo lugar. O progresso sai do que foi feito.
@@ -75,7 +75,7 @@ export function LoginPage() {
             </Button>
           </form>
         </div>
-        <p className="kicker text-[var(--color-muted)]">{APP_NAME}</p>
+        <p className="kicker text-[var(--color-muted)]">{APP_TITLE}</p>
       </div>
     </div>
   )

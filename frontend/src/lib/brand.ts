@@ -1,2 +1,3 @@
-/** Nome exibido na interface. Troque só esta constante quando o nome novo for escolhido. */
-export const APP_NAME = 'Nexo'
+/** Nome curto do wordmark. O título completo fica em APP_TITLE. */
+export const APP_NAME = 'Magnetar'
+export const APP_TITLE = 'Magnetar Projects Management'

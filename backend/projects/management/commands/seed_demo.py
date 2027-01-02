@@ -25,8 +25,8 @@ from projects.models import (
 )
 
 DEMO_USERNAME = "teste"
-DEMO_PASSWORD = "teste-nexo-123"
-DEMO_EMAIL = "teste@nexo.local"
+DEMO_PASSWORD = "teste-magnetar-123"
+DEMO_EMAIL = "teste@magnetar.local"
 DEMO_PROJECT_NAME = "[TESTE] Projeto demo"
 
 
@@ -93,7 +93,7 @@ class Command(BaseCommand):
                 "title": "Ler o README e os princípios",
                 "column": "done",
                 "priority": Task.Priority.MEDIUM,
-                "description": "Entender o fluxo do Nexo.",
+                "description": "Entender o fluxo do Magnetar.",
                 "start_date": today - timedelta(days=10),
                 "due_date": today - timedelta(days=4),
                 "rank": 2,

@@ -2,7 +2,7 @@
 
 A interface é sóbria, escura por padrão e com bastante espaço. O fundo é grafite levemente azulado, o texto é marfim e uma única cor de destaque, o latão, aparece só em estado ativo, foco e progresso.
 
-O nome exibido fica em `frontend/src/lib/brand.ts`, na constante `APP_NAME`. A marca na interface é o wordmark tipográfico, sem símbolo.
+O nome curto fica em `frontend/src/lib/brand.ts`, na constante `APP_NAME` (`Magnetar`). O nome completo, `Magnetar Projects Management`, fica em `APP_TITLE` e aparece no título da página, no login e nos documentos. A marca na interface é o wordmark `MAGNETAR`, sem símbolo.
 
 ## Tipografia
 

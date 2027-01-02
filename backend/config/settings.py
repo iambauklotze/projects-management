@@ -1,8 +1,10 @@
 """Configurações do Magnetar, lidas de variáveis de ambiente."""
 
+import sys
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ROOT_DIR = BASE_DIR.parent
@@ -21,6 +23,9 @@ for candidate in (ROOT_DIR / ".env", BASE_DIR / ".env"):
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-only-insecure-key-change-me")
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+
+if not DEBUG and SECRET_KEY == "dev-only-insecure-key-change-me" and "pytest" not in sys.modules:
+    raise ImproperlyConfigured("Defina DJANGO_SECRET_KEY antes de subir o Nexo com DJANGO_DEBUG=false.")
 
 INSTALLED_APPS = [
     "daphne",
@@ -163,6 +168,7 @@ CSRF_COOKIE_HTTPONLY = False  # o frontend lê o cookie para enviar X-CSRFToken
 SECURE_SSL = env("DJANGO_SECURE_SSL")
 if SECURE_SSL:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    USE_X_FORWARDED_HOST = True
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

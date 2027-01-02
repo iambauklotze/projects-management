@@ -8,7 +8,7 @@ O Magnetar junta o que costuma funcionar na gestão de projetos hoje — fluxo v
 
 ## Por que monorepo
 
-`backend/` e `frontend/` vivem no mesmo repositório para versões, Compose e deploy ficarem sincronizados. Uma mudança de API e a tela que a consome entram juntas; o VPS sobe o conjunto com um único `docker compose`.
+`backend/` e `frontend/` vivem no mesmo repositório para versões e deploy ficarem sincronizados. Uma mudança de API e a tela que a consome entram juntas. O caminho oficial de produção é o deploy nativo em [`deploy/GUIA-DEPLOY.md`](deploy/GUIA-DEPLOY.md). Os arquivos Docker continuam no repositório, mas não são o procedimento do servidor.
 
 ## Arquitetura
 
@@ -114,10 +114,11 @@ source .venv/bin/activate
 python manage.py createsuperuser
 ```
 
-No VPS, depois do deploy:
+No servidor, depois do deploy nativo:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec backend python manage.py createsuperuser
+cd /home/nexo/app/backend
+.venv/bin/python manage.py createsuperuser
 ```
 
 ### Remover o usuário de teste
@@ -174,7 +175,9 @@ npm run build
 
 ## Deploy no VPS
 
-O alvo é o seu próprio servidor com Docker, não uma hospedagem da Grok Build.
+O caminho oficial é o deploy nativo, sem Docker, descrito em [`deploy/GUIA-DEPLOY.md`](deploy/GUIA-DEPLOY.md). A seção abaixo permanece só como alternativa com Compose.
+
+O alvo é o seu próprio servidor, não uma hospedagem da Grok Build.
 
 1. Instale Docker e Compose no VPS.
 2. Clone o repositório e crie o `.env` de produção:
@@ -208,7 +211,7 @@ O alvo é o seu próprio servidor com Docker, não uma hospedagem da Grok Build.
 1. Membros e papéis no projeto (hoje só o dono).
 2. Telas para riscos, ciclos e retrospectivas — o modelo e a API já existem.
 3. Paleta de comandos e atalhos de teclado.
-4. HTTPS no VPS e backup automático do Postgres.
+4. HTTPS e backup já estão no guia de deploy nativo.
 5. Convites e permissões mais finas, sem inflar a configuração.
 
 ## Licença

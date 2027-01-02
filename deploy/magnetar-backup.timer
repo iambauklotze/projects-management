@@ -1,0 +1,12 @@
+# 03:30, depois do backup do outro app às 03:00.
+
+[Unit]
+Description=Agenda o backup diário do Magnetar
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

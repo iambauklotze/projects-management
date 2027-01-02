@@ -1,0 +1,37 @@
+# Serviço ASGI do Magnetar.
+# Daphne foi escolhido porque o Channels já o usa para HTTP e WebSocket
+# no mesmo processo. Dois workers Uvicorn quase dobrariam a RAM numa
+# máquina de 2 GB que já hospeda o outro app, o Postgres, o Nginx e o Redis.
+
+[Unit]
+Description=Magnetar ASGI
+After=network.target postgresql.service redis-server.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=magnetar
+Group=magnetar
+WorkingDirectory=/home/magnetar/app/backend
+EnvironmentFile=/home/magnetar/app/.env
+RuntimeDirectory=magnetar
+RuntimeDirectoryMode=0750
+UMask=0007
+ExecStart=/home/magnetar/app/backend/.venv/bin/daphne -u /run/magnetar/magnetar.sock config.asgi:application
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/home/magnetar/app /run/magnetar /var/backups/magnetar
+
+[Install]
+WantedBy=multi-user.target

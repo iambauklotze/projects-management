@@ -18,6 +18,7 @@ import { api } from '../../api/client'
 import type { Category, Paginated, Project } from '../../api/types'
 import { useAuth } from '../../auth/useAuth'
 import { readFavorites, toggleFavorite } from '../../lib/favorites'
+import { APP_NAME } from '../../lib/brand'
 import { categoryLabel } from '../../lib/labels'
 import { useTheme } from '../../theme/useTheme'
 import { Logo } from '../brand/Logo'
@@ -73,17 +74,17 @@ export function AppShell() {
       const project = projects.find((item) => item.id === Number(match[1]))
       return ['Projetos', project?.name ?? 'Projeto']
     }
-    return ['Nexo']
+    return [APP_NAME]
   }, [location.pathname, projects])
 
   const sidebar = (
     <aside
-      className={`flex h-full flex-col border-r border-[var(--color-line)] bg-[var(--color-paper)] ${
+      className={`flex h-full flex-col border-r border-[var(--color-line)] bg-[var(--color-canvas)] ${
         collapsed ? 'w-14' : 'w-60'
       }`}
     >
       <div className="flex h-12 items-center justify-between px-3">
-        <Link to="/" aria-label="Nexo">
+        <Link to="/" aria-label={APP_NAME}>
           <Logo compact={collapsed} />
         </Link>
         <button
@@ -94,7 +95,7 @@ export function AppShell() {
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
-      <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-2 text-[13px]">
+      <nav className="flex-1 space-y-5 overflow-y-auto px-2 py-3 text-[12px]">
         <NavLink to="/" icon={<FolderKanban size={15} />} collapsed={collapsed} label="Projetos" active={location.pathname === '/'} />
         <NavLink to="/metas" icon={<Target size={15} />} collapsed={collapsed} label="Metas" active={location.pathname.startsWith('/metas')} />
         <NavLink
@@ -106,7 +107,7 @@ export function AppShell() {
         />
         {favorites.length && !collapsed ? (
           <div>
-            <p className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-[var(--color-muted)]">Favoritos</p>
+            <p className="kicker px-2 pb-1 text-[var(--color-muted)]">Favoritos</p>
             {projects
               .filter((project) => favorites.includes(project.id))
               .map((project) => (
@@ -118,7 +119,7 @@ export function AppShell() {
           grouped[category].length ? (
             <div key={category}>
               {!collapsed ? (
-                <p className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-[var(--color-muted)]">
+                <p className="kicker px-2 pb-1 text-[var(--color-muted)]">
                   {categoryLabel[category]}
                 </p>
               ) : null}
@@ -153,11 +154,11 @@ export function AppShell() {
         </div>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 items-center gap-3 border-b border-[var(--color-line)] bg-[var(--color-paper)] px-3">
+        <header className="flex h-14 items-center gap-3 border-b border-[var(--color-line)] bg-[var(--color-canvas)] px-4">
           <button className="md:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
             <FolderKanban size={16} />
           </button>
-          <p className="min-w-0 truncate text-[13px] text-[var(--color-muted)]">
+          <p className="kicker min-w-0 truncate text-[var(--color-muted)]">
             {crumbs.map((crumb, index) => (
               <span key={crumb}>
                 {index ? ' / ' : ''}
@@ -166,7 +167,7 @@ export function AppShell() {
             ))}
           </p>
           <button
-            className="ml-auto flex h-8 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-line)] px-2 text-[12px] text-[var(--color-muted)]"
+            className="ml-auto flex h-8 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-line)] px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--color-muted)]"
             onClick={() => setPalette(true)}
           >
             <Search size={14} />
@@ -184,7 +185,7 @@ export function AppShell() {
               {user?.username}
             </button>
             {menu ? (
-              <div className="absolute right-0 z-30 mt-1 w-40 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] p-1">
+              <div className="absolute right-0 z-30 mt-1 w-44 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-canvas)] p-1">
                 <button
                   className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[13px]"
                   onClick={() => {
@@ -206,7 +207,7 @@ export function AppShell() {
             ) : null}
           </div>
         </header>
-        <main className="min-w-0 flex-1 overflow-auto p-4 md:p-6">
+        <main className="min-w-0 flex-1 overflow-auto p-5 md:p-8">
           <Outlet />
         </main>
       </div>
@@ -237,11 +238,11 @@ function NavLink({
     <Link
       to={to}
       className={`flex items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 ${
-        active ? 'bg-[var(--color-accent-soft)] text-[var(--color-ink)]' : 'text-[var(--color-muted)] hover:bg-[var(--color-canvas)]'
+        active ? 'text-[var(--color-accent)]' : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
       }`}
     >
       {icon}
-      {collapsed ? null : label}
+      {collapsed ? null : <span className="font-bold uppercase tracking-[0.14em]">{label}</span>}
     </Link>
   )
 }
@@ -250,7 +251,7 @@ function ProjectLink({ project, collapsed, dot }: { project: Project; collapsed?
   return (
     <Link
       to={`/projects/${project.id}`}
-      className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-[var(--color-ink)] hover:bg-[var(--color-canvas)]"
+      className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-[var(--color-muted)] hover:text-[var(--color-ink)]"
       title={project.name}
     >
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: dot ?? 'var(--color-accent)' }} />

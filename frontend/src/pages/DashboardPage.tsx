@@ -4,6 +4,8 @@ import { api } from '../api/client'
 import type { Category, HealthSummary, Paginated, Project } from '../api/types'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { PageHeader } from '../components/ui/PageHeader'
+import { TickProgress } from '../components/ui/TickProgress'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Input, Label, Select, Textarea } from '../components/ui/Input'
 import { PageSkeleton } from '../components/ui/Skeleton'
@@ -78,20 +80,19 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="heading text-2xl font-semibold">Projetos</h1>
-          <p className="mt-1 text-[13px] text-[var(--color-muted)]">Progresso calculado a partir das tarefas concluídas.</p>
-        </div>
-        <Button onClick={() => setOpen((value) => !value)}>{open ? 'Cancelar' : 'Novo projeto'}</Button>
-      </div>
+      <PageHeader
+        index="01"
+        title="Projetos"
+        hint="Progresso calculado a partir das tarefas concluídas."
+        action={<Button onClick={() => setOpen((value) => !value)}>{open ? 'Cancelar' : 'Novo projeto'}</Button>}
+      />
 
       <div className="flex flex-wrap gap-1">
         {filters.map((item) => (
           <button
             key={item.id}
-            className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-[13px] ${
-              filter === item.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-ink)]' : 'text-[var(--color-muted)] hover:bg-[var(--color-paper)]'
+            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] ${
+              filter === item.id ? 'text-[var(--color-accent)]' : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
             }`}
             onClick={() => setFilter(item.id)}
           >
@@ -155,8 +156,9 @@ export function DashboardPage() {
                 </div>
                 <span className="text-[12px] text-[var(--color-muted)]">{categoryLabel[project.category]}</span>
                 <span className="text-[12px]">{statusLabel[project.status]}</span>
-                <span className="tabular text-[12px]">
-                  {project.task_counts.completed}/{project.task_counts.total} · {project.progress_percent}%
+                <span className="flex items-center gap-2 tabular text-[12px]">
+                  <TickProgress value={project.progress_percent} />
+                  {project.progress_percent}%
                 </span>
                 {item ? <Badge tone={healthTone(item.status)}>{healthLabel[item.status]}</Badge> : <span />}
               </Link>

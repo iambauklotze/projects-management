@@ -26,7 +26,9 @@ export function CalendarPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="heading text-2xl font-semibold">Calendário</h1>
+        <p className="kicker text-[var(--color-accent)]">03</p>
+        <h1 className="heading mt-1 text-2xl">Calendário</h1>
+        <div className="ruler mt-3" />
         <p className="mt-1 text-[13px] text-[var(--color-muted)]">Prazos de todos os projetos. Arraste uma tarefa para mudar a data.</p>
       </div>
       <CalendarView

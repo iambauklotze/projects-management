@@ -15,9 +15,9 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 
 const categoryClass: Record<Category, string> = {
-  academic: 'bg-[var(--color-accent-soft)] text-[var(--color-academic)]',
-  professional: 'bg-[var(--color-accent-soft)] text-[var(--color-professional)]',
-  personal: 'bg-[var(--color-amber-soft)] text-[var(--color-personal)]',
+  academic: 'bg-[var(--color-accent-soft)] text-[var(--color-ink)]',
+  professional: 'bg-[var(--color-accent-soft)] text-[var(--color-ink)]',
+  personal: 'bg-[var(--color-accent-soft)] text-[var(--color-muted)]',
 }
 
 export function CalendarView({
@@ -61,7 +61,7 @@ export function CalendarView({
   return (
     <Card className="p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{mode === 'week' ? 'Semana' : monthLabel(cursor)}</h2>
+        <h2 className="heading text-lg">{mode === 'week' ? 'Semana' : monthLabel(cursor)}</h2>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => shift(-1)}>
             Anterior
@@ -95,7 +95,7 @@ export function CalendarView({
           return (
             <div
               key={day}
-              className={`min-h-24 rounded-xl border border-[var(--color-line)] p-1.5 ${
+              className={`min-h-24 rounded-[var(--radius-md)] border border-[var(--color-line)] p-1.5 ${
                 outside ? 'opacity-40' : 'bg-[var(--color-paper)]'
               } ${day === todayIso() ? 'ring-1 ring-[var(--color-accent)]' : ''}`}
               onDragOver={(event) => event.preventDefault()}
@@ -117,7 +117,7 @@ export function CalendarView({
                     draggable
                     onDragStart={(event) => event.dataTransfer.setData('text/task-id', String(task.id))}
                     onClick={() => onOpenTask?.(task)}
-                    className={`block w-full truncate rounded-md px-1 text-left text-[10px] ${categoryClass[task.project_category]} ${
+                    className={`block w-full truncate rounded-[2px] px-1 text-left text-[10px] ${categoryClass[task.project_category]} ${
                       isOverdue(task.due_date, task.completed_at) ? 'ring-1 ring-[var(--color-rose)]' : ''
                     }`}
                     title={task.project_name}

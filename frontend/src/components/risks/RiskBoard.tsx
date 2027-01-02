@@ -80,7 +80,7 @@ export function RiskBoard({
         </div>
         <ul className="space-y-2">
           {sorted.map((risk) => (
-            <li key={risk.id} className="grid gap-2 rounded-xl border border-[var(--color-line)] p-3 md:grid-cols-[1fr_9.5rem_9.5rem_10rem_9rem]">
+            <li key={risk.id} className="grid gap-2 rounded-[var(--radius-md)] border border-[var(--color-line)] p-3 md:grid-cols-[1fr_9.5rem_9.5rem_10rem_9rem]">
               <div>
                 <p className="font-medium">{risk.title}</p>
                 <p className="text-xs text-[var(--color-muted)]">Exposição {risk.exposure}</p>

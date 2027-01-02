@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Label, Select, Textarea } from '../components/ui/Input'
 import { ProgressRing } from '../components/ui/ProgressRing'
+import { TickProgress } from '../components/ui/TickProgress'
 import { confidenceLabel } from '../lib/health'
 
 export function GoalsPage() {
@@ -76,7 +77,9 @@ export function GoalsPage() {
   return (
     <div className="animate-rise space-y-6">
       <div>
-        <h1 className="heading text-2xl font-semibold">Metas</h1>
+          <p className="kicker text-[var(--color-accent)]">02</p>
+          <h1 className="heading mt-1 text-2xl">Metas</h1>
+          <div className="ruler mt-3" />
         <p className="mt-1 text-[13px] text-[var(--color-muted)]">
           Objetivos qualitativos e resultados mensuráveis. O progresso sai dos valores ou das entregas ligadas.
         </p>
@@ -147,15 +150,15 @@ function ObjectiveCard({
       </div>
       <ul className="mt-4 space-y-3">
         {objective.key_results.map((result) => (
-          <li key={result.id} className="rounded-xl border border-[var(--color-line)] p-3">
+          <li key={result.id} className="rounded-[var(--radius-md)] border border-[var(--color-line)] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">{result.title}</span>
               <Badge tone={result.confidence === 'on_track' ? 'accent' : result.confidence === 'at_risk' ? 'amber' : 'rose'}>
                 {confidenceLabel[result.confidence]}
               </Badge>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-line)]">
-              <div className="h-full bg-[var(--color-accent)]" style={{ width: `${result.progress_percent}%` }} />
+            <div className="mt-2">
+              <TickProgress value={result.progress_percent} ticks={16} />
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted)]">
               <span>

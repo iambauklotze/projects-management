@@ -38,7 +38,8 @@ function TaskCard({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }
       {...attributes}
       {...listeners}
     >
-      <div className="flex items-start justify-between gap-2">
+      <p className="kicker text-[var(--color-muted)]">T-{task.id}</p>
+      <div className="mt-1 flex items-start justify-between gap-2">
         <p className="text-sm font-medium">{task.title}</p>
         <Badge tone={priorityTone[task.priority]}>{priorityLabel[task.priority]}</Badge>
       </div>
@@ -72,8 +73,8 @@ function Column({
       className={`flex min-h-[28rem] w-[15.5rem] shrink-0 flex-col rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper)] p-2 ${isOver ? 'ring-1 ring-[var(--color-accent)]' : ''}`}
     >
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <h3 className="font-medium">{column.name}</h3>
-        <span className={`text-xs ${overWip ? 'text-[var(--color-rose)]' : 'text-[var(--color-muted)]'}`}>
+        <h3 className="kicker text-[var(--color-ink)]">{column.name}</h3>
+        <span className={`tabular text-xs ${overWip ? 'text-[var(--color-rose)]' : 'text-[var(--color-muted)]'}`}>
           {tasks.length}
           {column.wip_limit ? ` / ${column.wip_limit}` : ''}
         </span>

@@ -12,7 +12,7 @@ export function HealthPanel({ health }: { health: ProjectHealth }) {
     <div className="space-y-4">
       <Card className="p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="heading text-lg font-semibold">Saúde do projeto</h2>
+          <h2 className="heading text-lg">Saúde do projeto</h2>
           <Badge tone={healthTone(health.status)}>{healthLabel[health.status]}</Badge>
           <span className="cursor-help text-sm text-[var(--color-muted)] underline decoration-dotted" title={health.rule}>
             Como a saúde é calculada
@@ -42,7 +42,7 @@ export function HealthPanel({ health }: { health: ProjectHealth }) {
             {health.throughput_weeks.map((week) => (
               <div key={week.week_start} className="flex flex-1 flex-col items-center gap-1">
                 <div
-                  className="w-full rounded-t-md bg-[var(--color-accent)]"
+                  className="w-full bg-[var(--color-accent)]"
                   style={{ height: `${(week.completed / maxThroughput) * 100}%`, minHeight: week.completed ? 8 : 2 }}
                   title={`${week.week_start}: ${week.completed}`}
                 />

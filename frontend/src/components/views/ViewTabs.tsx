@@ -24,9 +24,9 @@ export function ViewTabs({
           key={tab.id}
           role="tab"
           aria-selected={value === tab.id}
-          className={`-mb-px border-b-2 px-2.5 py-2 text-[13px] transition duration-150 ${
+          className={`-mb-px border-b px-2.5 py-2 text-[11px] font-bold uppercase tracking-[0.14em] transition duration-150 ${
             value === tab.id
-              ? 'border-[var(--color-accent)] font-medium text-[var(--color-ink)]'
+              ? 'border-[var(--color-accent)] text-[var(--color-ink)]'
               : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]'
           }`}
           onClick={() => onChange(tab.id)}

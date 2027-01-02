@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } fro
 export { Select } from './Select'
 
 const fieldClass =
-  'w-full rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] px-2.5 py-1.5 text-[13px] text-[var(--color-ink)] outline-none transition duration-150 placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)]'
+  'w-full rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-transparent px-2.5 py-1.5 text-[13px] text-[var(--color-ink)] outline-none transition duration-150 placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className = '', ...props },
@@ -17,7 +17,7 @@ export function Textarea({ className = '', ...props }: TextareaHTMLAttributes<HT
 
 export function Label({ children, htmlFor }: { children: string; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-[12px] font-medium text-[var(--color-muted)]">
+    <label htmlFor={htmlFor} className="kicker mb-1 block text-[var(--color-muted)]">
       {children}
     </label>
   )

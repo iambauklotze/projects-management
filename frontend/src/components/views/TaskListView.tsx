@@ -125,7 +125,7 @@ export function TaskListView({
             <section key={group.key}>
               {groupBy !== 'none' ? <h3 className="mb-2 text-sm font-medium">{group.label}</h3> : null}
               <SortableContext items={group.items.map((task) => task.id)} strategy={verticalListSortingStrategy}>
-                <div className="divide-y divide-[var(--color-line)] rounded-xl border border-[var(--color-line)]">
+                <div className="divide-y divide-[var(--color-line)] rounded-[var(--radius-md)] border border-[var(--color-line)]">
                   {group.items.map((task) => (
                     <ListRow
                       key={task.id}
@@ -191,6 +191,7 @@ function ListRow({
         ⋮⋮
       </button>
       <button className="text-left text-sm font-medium" onClick={onOpen}>
+        <span className="kicker mr-2 text-[var(--color-muted)]">T-{task.id}</span>
         {task.title}
         <span className="ml-2 inline-flex gap-1">
           {task.is_blocked ? <Badge tone="rose">Bloqueada</Badge> : null}

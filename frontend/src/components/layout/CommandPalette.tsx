@@ -52,9 +52,9 @@ export function CommandPalette({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/70 p-4" onClick={onClose}>
       <div
-        className="mx-auto mt-[12vh] w-full max-w-lg overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-paper-raised)]"
+        className="mx-auto mt-[12vh] w-full max-w-lg overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-canvas)]"
         onClick={(event) => event.stopPropagation()}
       >
         <Input

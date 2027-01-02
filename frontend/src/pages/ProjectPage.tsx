@@ -14,6 +14,7 @@ import { RetroPanel } from '../components/retro/RetroPanel'
 import { RiskBoard } from '../components/risks/RiskBoard'
 import { HealthPanel } from '../components/health/HealthPanel'
 import { ProgressRing } from '../components/ui/ProgressRing'
+import { TickProgress } from '../components/ui/TickProgress'
 import { CalendarView } from '../components/views/CalendarView'
 import { TaskListView } from '../components/views/TaskListView'
 import { TimelineView } from '../components/views/TimelineView'
@@ -225,12 +226,13 @@ export function ProjectPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="heading text-2xl font-semibold">{project.name}</h1>
+            <h1 className="heading text-2xl">{project.name}</h1>
             <Badge tone="accent">{categoryLabel[project.category]}</Badge>
             <Badge>{statusLabel[project.status]}</Badge>
             <Badge tone={live ? 'success' : 'neutral'}>{live ? 'Ao vivo' : 'Conectando…'}</Badge>
           </div>
           <p className="mt-1 max-w-2xl text-[13px] text-[var(--color-muted)]">{project.description || 'Sem descrição.'}</p>
+          <div className="ruler mt-3" />
         </div>
         <form className="flex w-full max-w-md gap-2" onSubmit={(event) => void createTask(event)}>
           <Input
@@ -248,7 +250,7 @@ export function ProjectPage() {
 
       {metrics ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <Metric label="Progresso" text={`${metrics.progress_percent}%`} />
+          <Metric label="Progresso" text={`${metrics.progress_percent}%`} progress={metrics.progress_percent} />
           <Metric label="Lead time" {...formatDuration(metrics.lead_time_hours)} />
           <Metric label="Cycle time" {...formatDuration(metrics.cycle_time_hours)} />
           <Metric label="Throughput 14d" text={String(metrics.throughput_14d)} />
@@ -292,12 +294,12 @@ export function ProjectPage() {
               Sugestão de carry-over: {carryOver.map((item) => item.title).join(', ')}
             </p>
           ) : null}
-          <Link to={`/projects/${project.id}/licoes`} className="text-sm text-[var(--color-accent)]">
+          <Link to={`/projects/${project.id}/licoes`} className="kicker text-[var(--color-ink)]">
             Lições aprendidas
           </Link>
         </Card>
       ) : (
-        <Link to={`/projects/${project.id}/licoes`} className="text-sm text-[var(--color-accent)]">
+        <Link to={`/projects/${project.id}/licoes`} className="kicker text-[var(--color-ink)]">
           Lições aprendidas
         </Link>
       )}
@@ -374,7 +376,7 @@ export function ProjectPage() {
           <h2 className="mb-3 font-semibold">Metas</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {objectives.map((objective) => (
-              <div key={objective.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] p-3">
+              <div key={objective.id} className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] p-3">
                 <div>
                   <p className="font-medium">{objective.title}</p>
                   <p className="text-xs text-[var(--color-muted)]">{objective.key_results.length} resultado(s)-chave</p>
@@ -428,11 +430,27 @@ export function ProjectPage() {
   )
 }
 
-function Metric({ label, text, hint }: { label: string; text?: string; hint?: string; value?: string }) {
+function Metric({
+  label,
+  text,
+  hint,
+  progress,
+}: {
+  label: string
+  text?: string
+  hint?: string
+  value?: string
+  progress?: number
+}) {
   return (
     <Card className="p-4" title={hint}>
-      <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{label}</p>
-      <p className="tabular mt-1 text-lg font-medium">{text}</p>
+      <p className="kicker text-[var(--color-muted)]">{label}</p>
+      <p className="tabular mt-1 text-lg">{text}</p>
+      {progress !== undefined ? (
+        <div className="mt-2">
+          <TickProgress value={progress} />
+        </div>
+      ) : null}
     </Card>
   )
 }
